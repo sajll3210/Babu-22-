@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   Volume2,
@@ -78,9 +78,44 @@ export const BaccaratGame: React.FC<BaccaratGameProps> = ({
     'B', 'B', 'P', 'B', 'T', 'P', 'P', 'B', 'P', 'B', 'B',
   ]);
 
+  const timersRef = useRef<number[]>([]);
+  const toastTimerRef = useRef<number | null>(null);
+  const betsRef = useRef(bets);
+  const soundEnabledRef = useRef(soundEnabled);
+
+  useEffect(() => {
+    betsRef.current = bets;
+  }, [bets]);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach(id => clearTimeout(id));
+      timersRef.current = [];
+      if (toastTimerRef.current !== null) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const scheduleTimeout = (fn: () => void, delay: number) => {
+    const id = window.setTimeout(fn, delay);
+    timersRef.current.push(id);
+    return id;
+  };
+
   const showToast = (msg: string) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3000);
+    if (toastTimerRef.current !== null) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMsg(null);
+      toastTimerRef.current = null;
+    }, 3000);
   };
 
   const totalBet = Object.values(bets).reduce((a, b) => a + b, 0);
@@ -146,28 +181,28 @@ export const BaccaratGame: React.FC<BaccaratGameProps> = ({
     const p2 = drawRandomCard();
     const b2 = drawRandomCard();
 
-    setTimeout(() => {
+    scheduleTimeout(() => {
       setPlayerCards([p1]);
-      if (soundEnabled) sound.playCardFlip();
+      if (soundEnabledRef.current) sound.playCardFlip();
     }, 400);
 
-    setTimeout(() => {
+    scheduleTimeout(() => {
       setBankerCards([b1]);
-      if (soundEnabled) sound.playCardFlip();
+      if (soundEnabledRef.current) sound.playCardFlip();
     }, 800);
 
-    setTimeout(() => {
+    scheduleTimeout(() => {
       setPlayerCards([p1, p2]);
-      if (soundEnabled) sound.playCardFlip();
+      if (soundEnabledRef.current) sound.playCardFlip();
     }, 1200);
 
-    setTimeout(() => {
+    scheduleTimeout(() => {
       setBankerCards([b1, b2]);
-      if (soundEnabled) sound.playCardFlip();
+      if (soundEnabledRef.current) sound.playCardFlip();
 
       // Check initial totals
-      let currentP = (p1.numValue + p2.numValue) % 10;
-      let currentB = (b1.numValue + b2.numValue) % 10;
+      const currentP = (p1.numValue + p2.numValue) % 10;
+      const currentB = (b1.numValue + b2.numValue) % 10;
       setPlayerTotal(currentP);
       setBankerTotal(currentB);
 
@@ -176,22 +211,22 @@ export const BaccaratGame: React.FC<BaccaratGameProps> = ({
         finalizeRound([p1, p2], [b1, b2]);
       } else {
         // Player Third Card Rule
-        let finalP = [p1, p2];
-        let finalB = [b1, b2];
+        const finalP = [p1, p2];
+        const finalB = [b1, b2];
         let pThird: Card | null = null;
 
         if (currentP <= 5) {
           pThird = drawRandomCard();
           finalP.push(pThird);
-          setTimeout(() => {
+          scheduleTimeout(() => {
             setPlayerCards([...finalP]);
-            if (soundEnabled) sound.playCardFlip();
+            if (soundEnabledRef.current) sound.playCardFlip();
             setPlayerTotal(calculateHandValue(finalP));
           }, 600);
         }
 
         // Banker Third Card Rule
-        setTimeout(() => {
+        scheduleTimeout(() => {
           let bankerDraws = false;
           if (!pThird) {
             // Player stood on 6 or 7
@@ -210,11 +245,11 @@ export const BaccaratGame: React.FC<BaccaratGameProps> = ({
             const bThird = drawRandomCard();
             finalB.push(bThird);
             setBankerCards([...finalB]);
-            if (soundEnabled) sound.playCardFlip();
+            if (soundEnabledRef.current) sound.playCardFlip();
             setBankerTotal(calculateHandValue(finalB));
           }
 
-          setTimeout(() => {
+          scheduleTimeout(() => {
             finalizeRound(finalP, finalB);
           }, 600);
         }, pThird ? 1200 : 600);
@@ -223,6 +258,7 @@ export const BaccaratGame: React.FC<BaccaratGameProps> = ({
   };
 
   const finalizeRound = (pHand: Card[], bHand: Card[]) => {
+    const activeBets = betsRef.current;
     const pScore = calculateHandValue(pHand);
     const bScore = calculateHandValue(bHand);
     setPlayerTotal(pScore);
@@ -238,33 +274,33 @@ export const BaccaratGame: React.FC<BaccaratGameProps> = ({
     const isBankerPair = bHand.length >= 2 && bHand[0].value === bHand[1].value;
 
     let payout = 0;
-    let wonBets: string[] = [];
+    const wonBets: string[] = [];
 
     // Player win: 1:1
-    if (winner === 'player' && bets.player > 0) {
-      payout += bets.player * 2;
+    if (winner === 'player' && activeBets.player > 0) {
+      payout += activeBets.player * 2;
       wonBets.push('Player (1:1)');
     }
     // Banker win: 0.95:1 (5% commission)
-    if (winner === 'banker' && bets.banker > 0) {
-      payout += bets.banker * 1.95;
+    if (winner === 'banker' && activeBets.banker > 0) {
+      payout += activeBets.banker * 1.95;
       wonBets.push('Banker (0.95:1)');
     }
     // Tie win: 8:1 (and pushes Player/Banker bets back)
     if (winner === 'tie') {
-      if (bets.tie > 0) {
-        payout += bets.tie * 9;
+      if (activeBets.tie > 0) {
+        payout += activeBets.tie * 9;
         wonBets.push('Tie (8:1)');
       }
-      payout += bets.player + bets.banker; // Push
+      payout += activeBets.player + activeBets.banker; // Push
     }
     // Pairs payout 11:1
-    if (isPlayerPair && bets.playerPair > 0) {
-      payout += bets.playerPair * 12;
+    if (isPlayerPair && activeBets.playerPair > 0) {
+      payout += activeBets.playerPair * 12;
       wonBets.push('Player Pair (11:1)');
     }
-    if (isBankerPair && bets.bankerPair > 0) {
-      payout += bets.bankerPair * 12;
+    if (isBankerPair && activeBets.bankerPair > 0) {
+      payout += activeBets.bankerPair * 12;
       wonBets.push('Banker Pair (11:1)');
     }
 
@@ -282,10 +318,10 @@ export const BaccaratGame: React.FC<BaccaratGameProps> = ({
     if (payout > 0) {
       const roundedPayout = +payout.toFixed(2);
       onUpdateBalance(roundedPayout, `Baccarat: জয় (${wonBets.join(', ')})`);
-      if (soundEnabled) sound.playWinChime();
+      if (soundEnabledRef.current) sound.playWinChime();
       showToast(`🎉 জয়! ৳${roundedPayout.toLocaleString()} পেআউট অর্জিত!`);
     } else {
-      if (soundEnabled) sound.playCrash();
+      if (soundEnabledRef.current) sound.playCrash();
       showToast(resultMsg);
     }
 

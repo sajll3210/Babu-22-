@@ -1,21 +1,22 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   X,
   Send,
   Headphones,
-  ShieldCheck,
-  Sparkles,
-  HelpCircle,
-  Clock,
   CheckCheck,
 } from 'lucide-react';
 import { sound } from '../utils/audio';
+import type { ExtrasFeatureConfig } from '../types';
+import { DEFAULT_EXTRAS_CONFIG } from '../data/featureDefaults';
 
 interface LiveSupportModalProps {
   isOpen: boolean;
   onClose: () => void;
   username?: string;
   onOpenDeposit?: () => void;
+  minDeposit?: number;
+  minWithdrawal?: number;
+  config?: ExtrasFeatureConfig;
 }
 
 interface ChatMessage {
@@ -37,17 +38,47 @@ export const LiveSupportModal: React.FC<LiveSupportModalProps> = ({
   onClose,
   username = 'খেলোয়াড়',
   onOpenDeposit,
+  minDeposit = 200,
+  minWithdrawal = 500,
+  config = DEFAULT_EXTRAS_CONFIG,
 }) => {
+  const agentName = config.supportAgentName || DEFAULT_EXTRAS_CONFIG.supportAgentName;
+  const welcomeText = useMemo(() => {
+    const tpl = config.supportWelcomeTemplate || DEFAULT_EXTRAS_CONFIG.supportWelcomeTemplate;
+    return tpl
+      .replace(/\{username\}/g, username)
+      .replace(/\{agent\}/g, agentName);
+  }, [config.supportWelcomeTemplate, username, agentName]);
+
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: '1',
       sender: 'agent',
-      text: `স্বাগতম Babu22 ২৪/৭ লাইভ সাপোর্টে! আমি রুমানা (Customer Care Executive)। কীভাবে আপনাকে সাহায্য করতে পারি?`,
+      text: welcomeText,
       time: 'এখনই',
     },
   ]);
+
+  useEffect(() => {
+    setMessages(prev => {
+      if (prev.length === 1 && prev[0].id === '1') {
+        return [{ ...prev[0], text: welcomeText }];
+      }
+      return prev;
+    });
+  }, [welcomeText]);
+
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const replyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (replyTimerRef.current !== null) {
+        window.clearTimeout(replyTimerRef.current);
+      }
+    };
+  }, []);
 
   if (!isOpen) return null;
 
@@ -67,14 +98,19 @@ export const LiveSupportModal: React.FC<LiveSupportModalProps> = ({
     if (!textToSend) setInputText('');
     setIsTyping(true);
 
+    if (replyTimerRef.current !== null) {
+      window.clearTimeout(replyTimerRef.current);
+    }
+
     // Automated smart casino agent responses
-    setTimeout(() => {
-      let reply = `ধন্যবাদ আপনার মেসেজের জন্য! আমাদের প্রতিনিধি আপনার বিষয়টি পর্যালোচনা করছেন।`;
+    replyTimerRef.current = window.setTimeout(() => {
+      replyTimerRef.current = null;
+      let reply = `ধন্যবাদ আপনার মেসেজের জন্য! আমাদের প্রতিনিধি (${agentName}) আপনার বিষয়টি পর্যালোচনা করছেন।`;
 
       if (text.includes('ডিপোজিট') || text.includes('জমা')) {
-        reply = `বিকাশ, নগদ এবং রকেটের মাধ্যমে ডিপোজিট ১ থেকে ৩ মিনিটের মধ্যে স্বয়ংক্রিয়ভাবে মূল ব্যালেন্সে জমা হয়ে যায়। কোনো সমস্যা হলে লেনদেনের TrxID আমাদের পাঠান।`;
+        reply = `বিকাশ, নগদ এবং রকেটের মাধ্যমে ন্যূনতম ৳${minDeposit.toLocaleString('en-US')} ডিপোজিট করা যায় এবং অনুমোদনের পর তাৎক্ষণিক মূল ব্যালেন্সে জমা হয়।`;
       } else if (text.includes('উত্তোলন') || text.includes('টাকা তোলা') || text.includes('Withdraw')) {
-        reply = `Babu22-তে উত্তোলন অত্যন্ত দ্রুত! আপনার বিকাশ অথবা নগদ একাউন্টে সাধারণত ৫ থেকে ১৫ মিনিটের মধ্যে টাকা ট্রান্সফার সম্পন্ন হয়। ন্যূনতম উত্তোলন ৳১,০০০।`;
+        reply = `Babu22-তে উত্তোলন অত্যন্ত দ্রুত! আপনার বিকাশ অথবা নগদ একাউন্টে সাধারণত ৫ থেকে ১৫ মিনিটের মধ্যে টাকা ট্রান্সফার সম্পন্ন হয়। ন্যূনতম উত্তোলন ৳${minWithdrawal.toLocaleString('en-US')}।`;
       } else if (text.includes('Tiger') || text.includes('টাইগার') || text.includes('স্লট')) {
         reply = `Fortune Tiger একটি ৩x৩ স্লট যাতে র্যান্ডম রিস্পিন ফিচার রয়েছে। পুরো স্ক্রিন পূর্ণ হলে ১০x মাল্টিপ্লায়ার পাওয়া যায়! আপনি ফিচার বাই অপশন দিয়েও সরাসরি বোনাস ট্রিগার করতে পারেন।`;
       } else if (text.includes('VIP') || text.includes('পয়েন্ট') || text.includes('ক্যাশব্যাক')) {
@@ -94,10 +130,10 @@ export const LiveSupportModal: React.FC<LiveSupportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
       <div className="bg-[#0b101b] border border-amber-500/30 rounded-3xl max-w-lg w-full text-white shadow-2xl relative my-auto animate-fade-in flex flex-col h-[600px] max-h-[90vh] overflow-hidden">
         {/* Support Header */}
-        <div className="p-4 bg-gradient-to-r from-slate-900 via-amber-950/30 to-slate-900 border-b border-gray-800 flex items-center justify-between">
+        <div data-keep-dark="true" className="p-4 bg-gradient-to-r from-slate-900 via-amber-950/30 to-slate-900 border-b border-gray-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="relative">
               <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-400 text-slate-950 flex items-center justify-center shadow-lg">
@@ -107,15 +143,19 @@ export const LiveSupportModal: React.FC<LiveSupportModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <h3 className="font-bold text-sm text-white">Babu22 ২৪/৭ লাইভ চ্যাট</h3>
+                <h3 className="font-bold text-sm text-white">
+                  {config.supportTitle || 'Babu22 ২৪/৭ লাইভ চ্যাট'}
+                </h3>
                 <span className="text-[10px] text-emerald-400 font-bold bg-emerald-950 px-1.5 py-0.5 rounded border border-emerald-500/40">
                   অনলাইন
                 </span>
               </div>
               <p className="text-[11px] text-gray-400 flex items-center gap-1">
-                <span>রুমানা (ভিআইপি কাস্টমার সার্ভিস)</span>
+                <span>{agentName} (ভিআইপি কাস্টমার সার্ভিস)</span>
                 <span>•</span>
-                <span className="text-amber-400">গড় উত্তর সময়: ৩০ সেকেন্ড</span>
+                <span className="text-amber-400">
+                  {config.supportResponseTimeLabel || 'গড় উত্তর সময়: ৩০ সেকেন্ড'}
+                </span>
               </p>
             </div>
           </div>
@@ -133,11 +173,27 @@ export const LiveSupportModal: React.FC<LiveSupportModalProps> = ({
 
         {/* Quick FAQ Chips */}
         <div className="px-3 py-2 bg-slate-900/50 border-b border-gray-800/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {QUICK_QUESTIONS.map((q, idx) => (
+          {onOpenDeposit && (
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                onClose();
+                onOpenDeposit();
+              }}
+              className="text-[11px] font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 px-2.5 py-1 rounded-full whitespace-nowrap transition-colors shrink-0 cursor-pointer"
+            >
+              + এখনই ডিপোজিট করুন
+            </button>
+          )}
+          {(config.supportQuickQuestions && config.supportQuickQuestions.length > 0
+            ? config.supportQuickQuestions
+            : QUICK_QUESTIONS
+          ).map((q, idx) => (
             <button
               key={idx}
               onClick={() => handleSendMessage(q)}
-              className="text-[11px] text-gray-300 hover:text-amber-300 bg-slate-800/80 hover:bg-slate-800 px-2.5 py-1 rounded-full border border-gray-700 whitespace-nowrap transition-colors"
+              className="text-[11px] text-gray-300 hover:text-amber-300 bg-slate-800/80 hover:bg-slate-800 px-2.5 py-1 rounded-full border border-gray-700 whitespace-nowrap transition-colors shrink-0"
             >
               {q}
             </button>
@@ -172,7 +228,7 @@ export const LiveSupportModal: React.FC<LiveSupportModalProps> = ({
               <span className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-bounce" />
               <span className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-bounce [animation-delay:0.2s]" />
               <span className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-bounce [animation-delay:0.4s]" />
-              <span className="ml-1 text-[11px]">রুমানা লিখছেন...</span>
+              <span className="ml-1 text-[11px]">{agentName} লিখছেন...</span>
             </div>
           )}
         </div>

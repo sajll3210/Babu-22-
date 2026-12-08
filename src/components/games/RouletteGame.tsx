@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Volume2, VolumeX, ShieldCheck, Sparkles } from 'lucide-react';
 import { sound } from '../../utils/audio';
 
@@ -39,6 +39,25 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
   const [pastWins, setPastWins] = useState<number[]>([32, 15, 19, 4, 21, 0, 7, 18]);
   const [lastWinAmount, setLastWinAmount] = useState<number>(0);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const tickIntervalRef = useRef<number | null>(null);
+  const spinTimeoutRef = useRef<number | null>(null);
+  const betsRef = useRef(bets);
+  const soundEnabledRef = useRef(soundEnabled);
+
+  useEffect(() => {
+    betsRef.current = bets;
+  }, [bets]);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    return () => {
+      if (tickIntervalRef.current !== null) clearInterval(tickIntervalRef.current);
+      if (spinTimeoutRef.current !== null) clearTimeout(spinTimeoutRef.current);
+    };
+  }, []);
 
   const totalBetAmount = bets.reduce((sum, b) => sum + b.amount, 0);
 
@@ -95,12 +114,19 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     setWheelRotation(newWheelRotation);
     setBallRotation(newBallRotation);
 
-    const tickInterval = setInterval(() => {
-      if (soundEnabled) sound.playSpinTick();
+    if (tickIntervalRef.current !== null) clearInterval(tickIntervalRef.current);
+    if (spinTimeoutRef.current !== null) clearTimeout(spinTimeoutRef.current);
+
+    tickIntervalRef.current = window.setInterval(() => {
+      if (soundEnabledRef.current) sound.playSpinTick();
     }, 120);
 
-    setTimeout(() => {
-      clearInterval(tickInterval);
+    spinTimeoutRef.current = window.setTimeout(() => {
+      if (tickIntervalRef.current !== null) {
+        clearInterval(tickIntervalRef.current);
+        tickIntervalRef.current = null;
+      }
+      spinTimeoutRef.current = null;
       setWinningNumber(targetNumber);
       setPastWins(prev => [targetNumber, ...prev.slice(0, 11)]);
       setIsSpinning(false);
@@ -116,7 +142,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       const isDoz2 = targetNumber >= 13 && targetNumber <= 24;
       const isDoz3 = targetNumber >= 25 && targetNumber <= 36;
 
-      bets.forEach(b => {
+      betsRef.current.forEach(b => {
         if (b.type === `num-${targetNumber}`) {
           wonAmount += b.amount * b.payout;
         } else if (b.type === 'red' && isRed) {
@@ -143,7 +169,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       if (wonAmount > 0) {
         setLastWinAmount(wonAmount);
         onUpdateBalance(wonAmount, `রুলেট জয় (+৳${wonAmount})`);
-        if (soundEnabled) sound.playWinChime();
+        if (soundEnabledRef.current) sound.playWinChime();
       }
       setBets([]);
     }, 3800);
@@ -193,10 +219,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
             </div>
           </div>
           <button
-            onClick={() => {
-              setSoundEnabled(!soundEnabled);
-              sound.enabled = !soundEnabled;
-            }}
+            onClick={() => setSoundEnabled(!soundEnabled)}
             className="p-1.5 text-gray-400 hover:text-white bg-gray-800 rounded transition-colors"
           >
             {soundEnabled ? (

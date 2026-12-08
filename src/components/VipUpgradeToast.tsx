@@ -112,6 +112,7 @@ export const VipUpgradeToast: React.FC<VipUpgradeToastProps> = ({
       className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-full max-w-lg px-3 transition-all duration-300 animate-slide-down pointer-events-auto"
     >
       <div
+        data-keep-dark="true"
         className={`relative bg-gradient-to-br ${theme.gradient} border-2 ${theme.border} rounded-3xl p-4 sm:p-5 shadow-2xl ${theme.glow} text-white overflow-hidden ring-4 ${theme.ringColor}`}
       >
         {/* Ambient background glows */}

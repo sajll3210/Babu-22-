@@ -228,7 +228,7 @@ export const CowboyCrashGame: React.FC<CowboyCrashGameProps> = ({
   const toggleBet1 = () => {
     if (gameState === 'GALLOPING') return;
     if (!bet1.hasBet) {
-      if (balance < bet1.amount) {
+      if (!Number.isFinite(bet1.amount) || bet1.amount < 10 || balance < bet1.amount) {
         if (onOpenDeposit) onOpenDeposit();
         return;
       }
@@ -242,11 +242,19 @@ export const CowboyCrashGame: React.FC<CowboyCrashGameProps> = ({
     }
   };
 
+  const crashRestartTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (crashRestartTimerRef.current !== null) clearTimeout(crashRestartTimerRef.current);
+    };
+  }, []);
+
   // Toggle Bet 2
   const toggleBet2 = () => {
     if (gameState === 'GALLOPING') return;
     if (!bet2.hasBet) {
-      if (balance < bet2.amount) {
+      if (!Number.isFinite(bet2.amount) || bet2.amount < 10 || balance < bet2.amount) {
         if (onOpenDeposit) onOpenDeposit();
         return;
       }
@@ -315,7 +323,9 @@ export const CowboyCrashGame: React.FC<CowboyCrashGameProps> = ({
           ]);
         }
 
-        setTimeout(() => {
+        if (crashRestartTimerRef.current !== null) clearTimeout(crashRestartTimerRef.current);
+        crashRestartTimerRef.current = window.setTimeout(() => {
+          crashRestartTimerRef.current = null;
           setBet1(prev => ({ ...prev, hasBet: prev.isAutoBet, hasCashedOut: false }));
           setBet2(prev => ({ ...prev, hasBet: prev.isAutoBet, hasCashedOut: false }));
           setCountdown(4);
@@ -328,11 +338,11 @@ export const CowboyCrashGame: React.FC<CowboyCrashGameProps> = ({
       const duration = Math.max(1000, Math.log(crashPoint + 0.1) * 4000);
 
       const updateFrame = (now: number) => {
-        const elapsed = now - startTimeRef.current;
-        const progress = Math.min(elapsed / duration, 1);
+        const elapsed = Math.max(0, now - startTimeRef.current);
+        const progress = Math.max(0, Math.min(elapsed / duration, 1));
 
         const mult = +(1.0 + Math.pow(progress, 1.5) * (crashPoint - 1.0)).toFixed(2);
-        setCurrentMultiplier(mult);
+        setCurrentMultiplier(Number.isFinite(mult) ? mult : 1.0);
 
         // Random simulated player cashouts
         if (Math.random() < 0.05) {
@@ -373,7 +383,9 @@ export const CowboyCrashGame: React.FC<CowboyCrashGameProps> = ({
             ]);
           }
 
-          setTimeout(() => {
+          if (crashRestartTimerRef.current !== null) clearTimeout(crashRestartTimerRef.current);
+          crashRestartTimerRef.current = window.setTimeout(() => {
+            crashRestartTimerRef.current = null;
             setBet1(prev => ({ ...prev, hasBet: prev.isAutoBet, hasCashedOut: false }));
             setBet2(prev => ({ ...prev, hasBet: prev.isAutoBet, hasCashedOut: false }));
             setCountdown(4);
@@ -716,15 +728,20 @@ export const CowboyCrashGame: React.FC<CowboyCrashGameProps> = ({
     ctx.fill();
 
     if (isGalloping || isCrashed) {
-      const progressRatio = Math.min((currentMultiplier - 1.0) / Math.max(crashPoint - 1.0, 0.1), 1.0);
-      const fillW = trackWidth * progressRatio;
-      const trackGrad = ctx.createLinearGradient(20, trackY, 20 + fillW, trackY);
-      trackGrad.addColorStop(0, '#f97316');
-      trackGrad.addColorStop(0.5, '#ea580c');
-      trackGrad.addColorStop(1, '#a855f7');
-      ctx.fillStyle = trackGrad;
-      ctx.roundRect(20, trackY, fillW, 6, 3);
-      ctx.fill();
+      const safeMult = Number.isFinite(currentMultiplier) ? Math.max(1.0, currentMultiplier) : 1.0;
+      const safeCrash = Number.isFinite(crashPoint) ? Math.max(1.1, crashPoint) : 1.1;
+      const rawRatio = (safeMult - 1.0) / Math.max(safeCrash - 1.0, 0.1);
+      const progressRatio = Number.isFinite(rawRatio) ? Math.max(0, Math.min(rawRatio, 1.0)) : 0;
+      const fillW = Math.max(0, trackWidth * progressRatio);
+      if (Number.isFinite(fillW) && Number.isFinite(trackY)) {
+        const trackGrad = ctx.createLinearGradient(20, trackY, 20 + fillW, trackY);
+        trackGrad.addColorStop(0, '#f97316');
+        trackGrad.addColorStop(0.5, '#ea580c');
+        trackGrad.addColorStop(1, '#a855f7');
+        ctx.fillStyle = trackGrad;
+        ctx.roundRect(20, trackY, fillW, 6, 3);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }, [gameState, countdown, currentMultiplier, crashPoint]);
@@ -953,9 +970,10 @@ export const CowboyCrashGame: React.FC<CowboyCrashGameProps> = ({
                     max={balance || 50000}
                     step={10}
                     value={bet1.amount}
-                    onChange={e =>
-                      setBet1(prev => ({ ...prev, amount: Math.max(10, Number(e.target.value)) }))
-                    }
+                    onChange={e => {
+                      const v = Number(e.target.value);
+                      setBet1(prev => ({ ...prev, amount: Number.isFinite(v) ? Math.max(10, v) : 10 }));
+                    }}
                     disabled={bet1.hasBet && gameState === 'GALLOPING'}
                     className="w-full bg-transparent font-mono font-bold text-sm text-white focus:outline-none"
                   />
@@ -1022,9 +1040,10 @@ export const CowboyCrashGame: React.FC<CowboyCrashGameProps> = ({
                       step={0.1}
                       min={1.1}
                       value={bet1.autoCashoutAt}
-                      onChange={e =>
-                        setBet1(prev => ({ ...prev, autoCashoutAt: Math.max(1.1, Number(e.target.value)) }))
-                      }
+                      onChange={e => {
+                        const v = Number(e.target.value);
+                        setBet1(prev => ({ ...prev, autoCashoutAt: Number.isFinite(v) ? Math.max(1.1, v) : 1.1 }));
+                      }}
                       className="w-16 bg-slate-900 border border-gray-700 rounded-lg px-2 py-1 text-xs text-amber-400 font-mono font-bold text-center focus:outline-none"
                     />
                     <span className="text-xs text-gray-400 font-mono">x</span>
@@ -1110,9 +1129,10 @@ export const CowboyCrashGame: React.FC<CowboyCrashGameProps> = ({
                     max={balance || 50000}
                     step={10}
                     value={bet2.amount}
-                    onChange={e =>
-                      setBet2(prev => ({ ...prev, amount: Math.max(10, Number(e.target.value)) }))
-                    }
+                    onChange={e => {
+                      const v = Number(e.target.value);
+                      setBet2(prev => ({ ...prev, amount: Number.isFinite(v) ? Math.max(10, v) : 10 }));
+                    }}
                     disabled={bet2.hasBet && gameState === 'GALLOPING'}
                     className="w-full bg-transparent font-mono font-bold text-sm text-white focus:outline-none"
                   />
@@ -1179,9 +1199,10 @@ export const CowboyCrashGame: React.FC<CowboyCrashGameProps> = ({
                       step={0.1}
                       min={1.1}
                       value={bet2.autoCashoutAt}
-                      onChange={e =>
-                        setBet2(prev => ({ ...prev, autoCashoutAt: Math.max(1.1, Number(e.target.value)) }))
-                      }
+                      onChange={e => {
+                        const v = Number(e.target.value);
+                        setBet2(prev => ({ ...prev, autoCashoutAt: Number.isFinite(v) ? Math.max(1.1, v) : 1.1 }));
+                      }}
                       className="w-16 bg-slate-900 border border-gray-700 rounded-lg px-2 py-1 text-xs text-amber-400 font-mono font-bold text-center focus:outline-none"
                     />
                     <span className="text-xs text-gray-400 font-mono">x</span>

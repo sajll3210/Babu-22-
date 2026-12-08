@@ -180,11 +180,18 @@ export const GunsmithGame: React.FC<GunsmithGameProps> = ({
   });
   const sparksRef = useRef<Array<{ x: number; y: number; vx: number; vy: number; alpha: number; size: number }>>([]);
   const muzzleFlashRef = useRef<number>(0);
+  const fireTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (fireTimerRef.current !== null) clearTimeout(fireTimerRef.current);
+    };
+  }, []);
 
   // Start new round
   const handleStartRound = () => {
     if (isPlaying) return;
-    if (balance < betAmount) {
+    if (!Number.isFinite(betAmount) || betAmount < 10 || balance < betAmount) {
       if (onOpenDeposit) onOpenDeposit();
       return;
     }
@@ -214,7 +221,9 @@ export const GunsmithGame: React.FC<GunsmithGameProps> = ({
     const currentTarget = TARGETS[currentTargetIndex];
 
     // Simulate flight time to target
-    setTimeout(() => {
+    if (fireTimerRef.current !== null) clearTimeout(fireTimerRef.current);
+    fireTimerRef.current = window.setTimeout(() => {
+      fireTimerRef.current = null;
       // Weapon accuracy bonus
       const accuracyBonus = (selectedWeapon.accuracy - 85) * 0.003;
       const effectiveHitChance = Math.min(0.92, currentTarget.hitChance + accuracyBonus);
@@ -757,7 +766,10 @@ export const GunsmithGame: React.FC<GunsmithGameProps> = ({
                     max={balance || 50000}
                     step={10}
                     value={betAmount}
-                    onChange={e => setBetAmount(Math.max(10, Number(e.target.value)))}
+                    onChange={e => {
+                      const v = Number(e.target.value);
+                      setBetAmount(Number.isFinite(v) ? Math.max(10, v) : 10);
+                    }}
                     disabled={isPlaying}
                     className="w-24 bg-transparent font-mono font-bold text-sm text-white focus:outline-none"
                   />

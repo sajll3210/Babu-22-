@@ -140,6 +140,15 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animFrameRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
+  const crashRestartTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (crashRestartTimerRef.current !== null) {
+        clearTimeout(crashRestartTimerRef.current);
+      }
+    };
+  }, []);
 
   // Particle smoke trail behind plane
   const particlesRef = useRef<
@@ -230,7 +239,7 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
   const toggleBet1 = () => {
     if (gameState === 'FLYING') return;
     if (!bet1.hasBet) {
-      if (balance < bet1.amount) {
+      if (!Number.isFinite(bet1.amount) || bet1.amount < 10 || balance < bet1.amount) {
         if (onOpenDeposit) onOpenDeposit();
         return;
       }
@@ -248,7 +257,7 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
   const toggleBet2 = () => {
     if (gameState === 'FLYING') return;
     if (!bet2.hasBet) {
-      if (balance < bet2.amount) {
+      if (!Number.isFinite(bet2.amount) || bet2.amount < 10 || balance < bet2.amount) {
         if (onOpenDeposit) onOpenDeposit();
         return;
       }
@@ -312,7 +321,9 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
           ]);
         }
 
-        setTimeout(() => {
+        if (crashRestartTimerRef.current !== null) clearTimeout(crashRestartTimerRef.current);
+        crashRestartTimerRef.current = window.setTimeout(() => {
+          crashRestartTimerRef.current = null;
           setBet1(prev => ({
             ...prev,
             hasBet: prev.isAutoBet,
@@ -334,12 +345,12 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
       const duration = Math.max(800, (crashPoint - 1.0) * 2800);
 
       const updateFrame = (now: number) => {
-        const elapsed = now - startTimeRef.current;
-        const progress = Math.min(elapsed / duration, 1);
+        const elapsed = Math.max(0, now - startTimeRef.current);
+        const progress = Math.max(0, Math.min(elapsed / duration, 1));
 
         // Exponential flight multiplier curve
         const mult = +(1.0 + Math.pow(progress, 1.45) * (crashPoint - 1.0)).toFixed(2);
-        setCurrentMultiplier(mult);
+        setCurrentMultiplier(Number.isFinite(mult) ? mult : 1.0);
 
         // Simulate random player cashouts along the way
         if (Math.random() < 0.05) {
@@ -380,7 +391,9 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
           }
 
           // Restart after 3.2 seconds
-          setTimeout(() => {
+          if (crashRestartTimerRef.current !== null) clearTimeout(crashRestartTimerRef.current);
+          crashRestartTimerRef.current = window.setTimeout(() => {
+            crashRestartTimerRef.current = null;
             setBet1(prev => ({
               ...prev,
               hasBet: prev.isAutoBet,
@@ -416,13 +429,13 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let width = (canvas.width = canvas.parentElement?.clientWidth || 700);
-    let height = (canvas.height = canvas.parentElement?.clientHeight || 360);
+    let width = (canvas.width = Math.max(100, canvas.parentElement?.clientWidth || 700));
+    let height = (canvas.height = Math.max(100, canvas.parentElement?.clientHeight || 360));
 
     const handleResize = () => {
       if (!canvas.parentElement) return;
-      width = canvas.width = canvas.parentElement.clientWidth;
-      height = canvas.height = canvas.parentElement.clientHeight;
+      width = canvas.width = Math.max(100, canvas.parentElement.clientWidth || 700);
+      height = canvas.height = Math.max(100, canvas.parentElement.clientHeight || 360);
     };
     window.addEventListener('resize', handleResize);
 
@@ -487,11 +500,11 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
     const maxDistY = height - paddingBottom - 40;
 
     if (gameState === 'FLYING' || gameState === 'CRASHED') {
-      // Progress ratio (0 to 1)
-      const ratio = Math.min(
-        (currentMultiplier - 1.0) / Math.max(crashPoint - 1.0, 0.05),
-        1
-      );
+      // Progress ratio strictly clamped to finite [0, 1]
+      const safeMult = Number.isFinite(currentMultiplier) ? Math.max(1.0, currentMultiplier) : 1.0;
+      const safeCrash = Number.isFinite(crashPoint) ? Math.max(1.05, crashPoint) : 1.05;
+      const rawRatio = (safeMult - 1.0) / Math.max(safeCrash - 1.0, 0.05);
+      const ratio = Number.isFinite(rawRatio) ? Math.max(0, Math.min(rawRatio, 1)) : 0;
 
       // Trajectory end point
       const curX = startX + ratio * maxDistX * 0.92;
@@ -518,8 +531,9 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
       ctx.restore();
 
       // 2. Draw red gradient shadow fill under the curve (Spribe signature fill)
-      ctx.save();
-      const fillGradient = ctx.createLinearGradient(0, curY, 0, startY);
+      if (Number.isFinite(curY) && Number.isFinite(startY)) {
+        ctx.save();
+        const fillGradient = ctx.createLinearGradient(0, curY, 0, startY);
       fillGradient.addColorStop(
         0,
         isCrashed ? 'rgba(239, 68, 68, 0.28)' : 'rgba(225, 29, 72, 0.32)'
@@ -535,9 +549,10 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
       ctx.quadraticCurveTo(startX + (curX - startX) * 0.55, startY, curX, curY);
       ctx.lineTo(curX, startY);
       ctx.lineTo(startX, startY);
-      ctx.fillStyle = fillGradient;
-      ctx.fill();
-      ctx.restore();
+        ctx.fillStyle = fillGradient;
+        ctx.fill();
+        ctx.restore();
+      }
 
       // 3. Smoke / Flame particles from engine
       if (gameState === 'FLYING') {
@@ -686,13 +701,13 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#080b14] text-white select-none font-sans overflow-hidden">
+    <div className="flex flex-col min-h-full h-full bg-[#080b14] text-white select-none font-sans overflow-y-auto overflow-x-clip">
       {/* 1. TOP SPRIBE AVIATOR HEADER BAR */}
       <div className="flex items-center justify-between px-3 py-2 bg-[#0e1220] border-b border-gray-800/90 shrink-0">
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
-              sound.playClick();
+              if (soundEnabled) sound.playClick();
               onClose();
             }}
             className="flex items-center gap-1.5 px-2.5 py-1 text-xs text-gray-300 bg-slate-800/90 hover:bg-slate-700 hover:text-white rounded-lg transition-colors border border-gray-700 active:scale-95"
@@ -734,24 +749,21 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
             </div>
             {onOpenDeposit && (
               <button
-                onClick={() => {
-                  sound.playClick();
-                  onOpenDeposit();
-                }}
-                className="px-2 py-1 bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black text-[11px] rounded-lg shadow active:scale-95 transition-all"
-                title="ডিপোজিট করুন"
-              >
-                + ডিপোজিট
-              </button>
+              onClick={() => {
+                if (soundEnabled) sound.playClick();
+                onOpenDeposit();
+              }}
+              className="px-2 py-1 bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black text-[11px] rounded-lg shadow active:scale-95 transition-all"
+              title="ডিপোজিট করুন"
+            >
+              + ডিপোজিট
+            </button>
             )}
           </div>
 
           {/* Sound Toggle */}
           <button
-            onClick={() => {
-              setSoundEnabled(!soundEnabled);
-              sound.enabled = !soundEnabled;
-            }}
+            onClick={() => setSoundEnabled(!soundEnabled)}
             className="p-1.5 text-gray-400 hover:text-white bg-slate-800 rounded-lg border border-gray-700 transition-colors"
             title="সাউন্ড নিয়ন্ত্রণ"
           >
@@ -824,7 +836,7 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
       )}
 
       {/* 3. MAIN COCKPIT & ARENA */}
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
+      <div className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden min-h-0">
         {/* Left Side: Live Multiplayer Feed & Tabs */}
         <div className="hidden lg:flex flex-col w-64 bg-[#0a0e1c] border-r border-gray-800/80 shrink-0">
           {/* Feed Tabs: All Bets / My Bets / Top */}
@@ -979,7 +991,7 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
         </div>
 
         {/* Center: Flight Canvas + Floating Multiplier + Dual Controls */}
-        <div className="flex-1 flex flex-col p-2 sm:p-3 overflow-hidden">
+        <div className="flex-1 flex flex-col p-2 sm:p-3 overflow-y-auto md:overflow-hidden">
           {/* Flight Canvas Arena */}
           <div className="relative flex-1 bg-[#070a14] rounded-2xl border border-gray-800/90 overflow-hidden flex items-center justify-center min-h-[220px] shadow-2xl">
             <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />

@@ -1,78 +1,107 @@
-import React from 'react';
-import { Play } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Play, Gamepad2 } from 'lucide-react';
 import { GameItem } from '../types';
 import { Babu22Logo } from './Babu22Logo';
 
 interface GameCardProps {
   game: GameItem;
   onSelectGame: (game: GameItem) => void;
+  index?: number;
 }
 
-export const GameCard: React.FC<GameCardProps> = ({ game, onSelectGame }) => {
+export const GameCard: React.FC<GameCardProps> = ({ game, onSelectGame, index = 0 }) => {
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [game.image]);
+
+  const badgeLabel = game.badge || (game.isLive ? 'LIVE' : null);
+
   return (
-    <div
+    <button
+      type="button"
       onClick={() => onSelectGame(game)}
-      className="group relative flex flex-col bg-[#111827] rounded-xl border border-gray-800/80 hover:border-amber-500/60 transition-all duration-200 overflow-hidden cursor-pointer shadow-md hover:shadow-xl hover:shadow-amber-500/10 active:scale-[0.97]"
+      style={{ animationDelay: `${Math.min(index, 16) * 24}ms` }}
+      className="game-card-surface animate-stagger-in group relative flex flex-col text-left bg-white dark:bg-gradient-to-b dark:from-[#151824] dark:to-[#0a0c13] rounded-2xl border border-amber-200/80 dark:border-amber-500/25 hover:border-amber-500 dark:hover:border-amber-400/90 overflow-hidden cursor-pointer shadow-sm hover:shadow-xl hover:shadow-amber-500/15 dark:shadow-[0_6px_20px_rgba(0,0,0,0.45)] dark:hover:shadow-[0_14px_32px_rgba(245,158,11,0.22)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 min-h-[44px]"
     >
-      {/* Thumbnail Aspect Ratio 4:3 matching screenshot */}
-      <div className="relative aspect-[4/3] w-full bg-slate-900 overflow-hidden">
+      {/* Thumbnail Aspect Ratio 4:3 */}
+      <div data-keep-dark="true" className="relative aspect-[4/3] w-full bg-[#090d16] overflow-hidden">
         {game.playableType === 'babu22' ? (
-          <div className="w-full h-full flex items-center justify-center p-2 bg-gradient-to-b from-[#141a29] to-[#070a12]">
-            <Babu22Logo className="w-full h-full object-contain" />
+          <div className="w-full h-full flex items-center justify-center p-2.5 bg-gradient-to-b from-[#171e30] to-[#070a12]">
+            <Babu22Logo className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105" />
+          </div>
+        ) : imgError || !game.image ? (
+          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 p-2.5 bg-gradient-to-br from-[#1b1528] via-[#0d111e] to-[#07090f] text-center">
+            <Gamepad2 className="w-6 h-6 text-amber-400/90" />
+            <span className="text-[10px] font-bold text-amber-200/85 line-clamp-1">
+              {game.titleEn}
+            </span>
           </div>
         ) : (
           <img
             src={game.image}
             alt={game.titleEn}
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-            onError={(e) => {
-              (e.target as HTMLElement).style.display = 'none';
-            }}
+            onError={() => setImgError(true)}
           />
         )}
-        {/* Fiery HOT badge on top right, exactly as shown in screenshot */}
-        <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1 bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded shadow-lg tracking-wider border border-amber-300/30">
-          <span className="text-amber-200 animate-pulse text-[11px] leading-none">🔥</span>
-          <span className="drop-shadow">HOT</span>
+
+        {/* Measured Scrim & Subtle Top Provider/Status Line */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/35 pointer-events-none" />
+
+        <div className="absolute top-2 inset-x-2 z-10 flex items-center justify-between gap-1 text-[9px] font-bold tracking-wide pointer-events-none">
+          <span className="text-amber-200/90 drop-shadow truncate">{game.provider}</span>
+          {badgeLabel && (
+            <span
+              className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black shadow ${
+                badgeLabel === 'LIVE'
+                  ? 'bg-emerald-500 text-slate-950'
+                  : badgeLabel === 'JACKPOT'
+                  ? 'bg-amber-400 text-slate-950'
+                  : badgeLabel === 'NEW'
+                  ? 'bg-sky-400 text-slate-950'
+                  : 'bg-gradient-to-r from-rose-600 to-amber-500 text-white'
+              }`}
+            >
+              {badgeLabel}
+            </span>
+          )}
         </div>
-        {/* Provider badge on top-left subtle */}
-        <div className="absolute top-1.5 left-1.5 z-10 bg-black/60 backdrop-blur-xs text-[9px] font-medium text-amber-300 px-1.5 py-0.5 rounded border border-white/10">
-          {game.provider}
-        </div>
-        {/* Overlay gradient on bottom of image for readability */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#111827] via-transparent to-black/20 pointer-events-none" />
-        {/* Play Button Trigger on Hover */}
-        <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/50 transform scale-75 group-hover:scale-100 transition-transform">
+
+        {/* Play Trigger Overlay on Hover */}
+        <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+          <div className="w-11 h-11 rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-400 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/50 transform scale-75 group-hover:scale-100 transition-transform duration-200">
             <Play className="w-5 h-5 fill-slate-950 ml-0.5" />
           </div>
         </div>
       </div>
 
       {/* Card Info Details */}
-      <div className="p-2 sm:p-2.5 flex flex-col justify-between flex-1 bg-[#111827]">
-        <div className="text-center sm:text-left">
-          {/* Main title from screenshot */}
-          <h3 className="font-bold text-xs sm:text-sm text-gray-100 group-hover:text-amber-400 transition-colors truncate">
+      <div className="p-2.5 flex flex-col justify-between flex-1 w-full bg-white dark:bg-gradient-to-b dark:from-[#131622] dark:to-[#0a0c13]">
+        <div>
+          <h3 className="font-['Outfit'] font-bold text-xs sm:text-sm text-slate-900 dark:text-amber-50 group-hover:text-amber-600 dark:group-hover:text-amber-300 transition-colors truncate">
             {game.titleEn}
           </h3>
-          {/* Bengali translation subtitle */}
-          <p className="text-[11px] text-gray-400 truncate mt-0.5">
+          <p className="text-[11px] text-slate-600 dark:text-amber-200/65 truncate mt-0.5">
             {game.titleBn}
           </p>
         </div>
 
-        {/* Footer info: Min Bet & RTP */}
-        <div className="mt-2 pt-1.5 border-t border-gray-800/80 flex items-center justify-between text-[10px] text-gray-400">
-          <span className="text-gray-400">
-            মিনিমাম: <strong className="text-amber-300 font-mono">৳{game.minBet}</strong>
+        {/* Unboxed Footer Metadata with Typographic Separator */}
+        <div className="mt-2 pt-1.5 border-t border-slate-200/80 dark:border-amber-500/15 flex items-center justify-between text-[10px] text-slate-600 dark:text-amber-200/70 tabular-nums">
+          <span>
+            মিনিমাম <strong className="text-amber-700 dark:text-amber-300 font-mono">৳{game.minBet}</strong>
           </span>
-          <span className="text-emerald-400 font-mono font-medium">
+          <span aria-hidden="true" className="text-slate-400 dark:text-amber-500/40">·</span>
+          <span className="text-emerald-700 dark:text-emerald-400 font-mono font-semibold">
             RTP {game.rtp}
           </span>
         </div>
       </div>
-    </div>
+    </button>
   );
 };

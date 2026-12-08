@@ -1,4 +1,4 @@
-import { GameItem } from '../types';
+import type { GameItem } from '../types.ts';
 
 // High-quality casino image assets with fallback resilience
 export const HERO_BANNER =

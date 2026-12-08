@@ -432,7 +432,7 @@ export const PlinkoGame: React.FC<PlinkoGameProps> = ({
   }, [isAutoBetting, dropBall]);
 
   return (
-    <div className="flex flex-col h-full bg-[#070a14] text-white select-none font-sans overflow-hidden">
+    <div className="flex flex-col min-h-full h-full bg-[#070a14] text-white select-none font-sans overflow-y-auto overflow-x-clip">
       {/* 1. Header Bar */}
       <div className="flex items-center justify-between px-3 py-2 bg-[#0e1220] border-b border-gray-800/90 shrink-0">
         <div className="flex items-center gap-3">
@@ -530,9 +530,9 @@ export const PlinkoGame: React.FC<PlinkoGameProps> = ({
       </div>
 
       {/* 3. Main Arena: Plinko Canvas & Bottom Buckets */}
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
+      <div className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden min-h-0">
         {/* Left/Center: Pyramid Canvas & Bottom Buckets */}
-        <div className="flex-1 flex flex-col p-2 sm:p-3 relative overflow-hidden">
+        <div className="flex-1 flex flex-col p-2 sm:p-3 relative min-h-[380px] sm:min-h-[440px]">
           <div className="relative flex-1 bg-[#060812] rounded-2xl border border-gray-800/90 overflow-hidden flex flex-col shadow-2xl">
             {/* The Pegboard Canvas */}
             <div className="flex-1 relative w-full h-full">

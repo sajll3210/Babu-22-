@@ -726,7 +726,7 @@ export const SuperAceGame: React.FC<SuperAceGameProps> = ({
   ]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950 flex flex-col select-none overflow-hidden font-sans">
+    <div className="fixed inset-0 z-50 bg-slate-950 flex flex-col select-none overflow-y-auto overflow-x-clip font-sans">
       {/* Top Header Bar */}
       <header className="bg-slate-900/90 border-b border-amber-500/30 px-3 py-2 flex items-center justify-between text-white backdrop-blur-md">
         <div className="flex items-center gap-2">

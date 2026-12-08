@@ -224,6 +224,18 @@ export const FortuneGems3Game: React.FC<FortuneGems3GameProps> = ({
   const [bigWinAmount, setBigWinAmount] = useState<number | null>(null);
 
   const autoSpinRef = useRef<NodeJS.Timeout | null>(null);
+  const spinTimeoutRef = useRef<number | null>(null);
+  const wheelSpinTimeoutRef = useRef<number | null>(null);
+  const wheelCloseTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (autoSpinRef.current) clearTimeout(autoSpinRef.current);
+      if (spinTimeoutRef.current !== null) clearTimeout(spinTimeoutRef.current);
+      if (wheelSpinTimeoutRef.current !== null) clearTimeout(wheelSpinTimeoutRef.current);
+      if (wheelCloseTimeoutRef.current !== null) clearTimeout(wheelCloseTimeoutRef.current);
+    };
+  }, []);
 
   const playSound = useCallback(
     (fn: () => void) => {
@@ -270,7 +282,7 @@ export const FortuneGems3Game: React.FC<FortuneGems3GameProps> = ({
   const handleSpin = useCallback(() => {
     const effectiveBet = extraBetEnabled ? Math.round(bet * 1.5) : bet;
 
-    if (balance < effectiveBet) {
+    if (!Number.isFinite(effectiveBet) || effectiveBet <= 0 || balance < effectiveBet) {
       setAutoSpinCount(0);
       playSound(() => sound.playCrash());
       if (onOpenDeposit) onOpenDeposit();
@@ -289,7 +301,9 @@ export const FortuneGems3Game: React.FC<FortuneGems3GameProps> = ({
 
     const spinDuration = turboMode ? 400 : 900;
 
-    setTimeout(() => {
+    if (spinTimeoutRef.current !== null) clearTimeout(spinTimeoutRef.current);
+    spinTimeoutRef.current = window.setTimeout(() => {
+      spinTimeoutRef.current = null;
       // 1. Generate new 3x3 grid
       const newGrid: GemSymbolId[][] = [
         [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()],
@@ -397,7 +411,11 @@ export const FortuneGems3Game: React.FC<FortuneGems3GameProps> = ({
     const prizes = [20, 50, 100, 200, 500, 1000];
     const chosenMultiplier = prizes[Math.floor(Math.random() * prizes.length)];
 
-    setTimeout(() => {
+    if (wheelSpinTimeoutRef.current !== null) clearTimeout(wheelSpinTimeoutRef.current);
+    if (wheelCloseTimeoutRef.current !== null) clearTimeout(wheelCloseTimeoutRef.current);
+
+    wheelSpinTimeoutRef.current = window.setTimeout(() => {
+      wheelSpinTimeoutRef.current = null;
       setWheelSpinning(false);
       setWheelPrize(chosenMultiplier);
       const bonusWin = Math.floor(bet * chosenMultiplier);
@@ -406,7 +424,8 @@ export const FortuneGems3Game: React.FC<FortuneGems3GameProps> = ({
       setBigWinAmount(bonusWin);
       playSound(() => sound.playJackpot());
 
-      setTimeout(() => {
+      wheelCloseTimeoutRef.current = window.setTimeout(() => {
+        wheelCloseTimeoutRef.current = null;
         setShowLuckyWheel(false);
         setWheelPrize(null);
       }, 2500);
@@ -414,13 +433,13 @@ export const FortuneGems3Game: React.FC<FortuneGems3GameProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#0a0614] text-white select-none font-sans overflow-hidden">
+    <div className="flex flex-col min-h-full h-full bg-[#0a0614] text-white select-none font-sans overflow-y-auto overflow-x-clip">
       {/* 1. Header Bar */}
       <div className="flex items-center justify-between px-3 py-2 bg-[#120924] border-b border-amber-500/30 shrink-0">
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
-              sound.playClick();
+              playSound(() => sound.playClick());
               onClose();
             }}
             className="flex items-center gap-1.5 px-2.5 py-1 text-xs text-gray-300 bg-slate-900 hover:bg-slate-800 rounded-lg border border-gray-700 transition-colors"
@@ -511,7 +530,7 @@ export const FortuneGems3Game: React.FC<FortuneGems3GameProps> = ({
       </div>
 
       {/* 3. Main Slot Machine Reels Arena */}
-      <div className="flex-1 flex flex-col items-center justify-center p-3 relative overflow-hidden">
+      <div className="flex-1 flex flex-col items-center justify-center p-3 relative overflow-x-clip">
         {/* Aztec Golden Temple Frame */}
         <div className="relative max-w-xl w-full bg-gradient-to-b from-[#1b1030] via-[#110822] to-[#0a0515] p-3 sm:p-5 rounded-3xl border-2 border-amber-500/50 shadow-2xl shadow-amber-900/40 flex flex-col items-center">
           {/* Top Arch Eagle / Garuda Emblem */}

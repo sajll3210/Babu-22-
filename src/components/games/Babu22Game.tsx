@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Volume2, VolumeX, ShieldCheck, Sparkles, Crown, Trophy, Flame } from 'lucide-react';
 import { GameItem } from '../../types';
 import { sound } from '../../utils/audio';
@@ -49,11 +49,18 @@ export const Babu22Game: React.FC<Babu22GameProps> = ({
     description: string;
   } | null>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const dealTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (dealTimerRef.current !== null) clearTimeout(dealTimerRef.current);
+    };
+  }, []);
 
   // Play Babu22 Royal Deal
   const handleDeal = () => {
     if (isDealing) return;
-    if (balance < betAmount) {
+    if (!Number.isFinite(betAmount) || betAmount <= 0 || balance < betAmount) {
       setLowBalanceAlert(true);
       if (onOpenDeposit) {
         onOpenDeposit();
@@ -67,7 +74,9 @@ export const Babu22Game: React.FC<Babu22GameProps> = ({
     setRoundResult(null);
     if (soundEnabled) sound.playClick();
 
-    setTimeout(() => {
+    if (dealTimerRef.current !== null) clearTimeout(dealTimerRef.current);
+    dealTimerRef.current = window.setTimeout(() => {
+      dealTimerRef.current = null;
       const suits: Array<'♠' | '♥' | '♦' | '♣'> = ['♠', '♥', '♦', '♣'];
       const values = ['A', 'K', 'Q', 'J', '10', '9', '8', '7'];
 
@@ -190,10 +199,7 @@ export const Babu22Game: React.FC<Babu22GameProps> = ({
             </button>
           )}
           <button
-            onClick={() => {
-              setSoundEnabled(!soundEnabled);
-              sound.enabled = !soundEnabled;
-            }}
+            onClick={() => setSoundEnabled(!soundEnabled)}
             className="p-2 text-gray-400 hover:text-white bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors border border-gray-700"
             title="সাউন্ড"
           >

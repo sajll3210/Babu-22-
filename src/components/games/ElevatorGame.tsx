@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   Volume2,
@@ -63,9 +63,23 @@ export const ElevatorGame: React.FC<ElevatorGameProps> = ({
     { floor: 5, mult: 0, won: false },
   ]);
 
+  const ascentTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (ascentTimerRef.current !== null) clearTimeout(ascentTimerRef.current);
+      if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3000);
+    if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMsg(null);
+      toastTimerRef.current = null;
+    }, 3000);
   };
 
   const currentMult = currentFloorIdx >= 0 ? FLOORS[currentFloorIdx].mult : 1.0;
@@ -74,7 +88,7 @@ export const ElevatorGame: React.FC<ElevatorGameProps> = ({
   const nextProfit = nextMult ? +(betAmount * nextMult).toFixed(2) : null;
 
   const handleStartGame = () => {
-    if (balance < betAmount) {
+    if (!Number.isFinite(betAmount) || betAmount < 10 || balance < betAmount) {
       showToast('অপর্যাপ্ত ব্যালেন্স! ডিপোজিট করুন।');
       if (soundEnabled) sound.playCrash();
       return;
@@ -93,16 +107,21 @@ export const ElevatorGame: React.FC<ElevatorGameProps> = ({
 
   const handleAscendFloor = (targetFloor?: number) => {
     if (isAscending) return;
-    setIsAscending(true);
-
     const nextIndex = targetFloor !== undefined ? targetFloor : currentFloorIdx + 1;
-    if (nextIndex >= FLOORS.length) return;
+    if (nextIndex >= FLOORS.length) {
+      setIsAscending(false);
+      return;
+    }
+
+    setIsAscending(true);
 
     // Cable snap chance based on floor height (~4% per floor)
     const snapChance = 0.08 + (nextIndex / FLOORS.length) * 0.15;
     const willSnap = Math.random() < snapChance;
 
-    setTimeout(() => {
+    if (ascentTimerRef.current !== null) clearTimeout(ascentTimerRef.current);
+    ascentTimerRef.current = window.setTimeout(() => {
+      ascentTimerRef.current = null;
       setIsAscending(false);
       if (willSnap) {
         // Cable snap! Crash!
@@ -288,7 +307,10 @@ export const ElevatorGame: React.FC<ElevatorGameProps> = ({
               type="number"
               disabled={isPlaying}
               value={betAmount}
-              onChange={e => setBetAmount(Math.max(10, Number(e.target.value)))}
+              onChange={e => {
+                const v = Number(e.target.value);
+                setBetAmount(Number.isFinite(v) ? Math.max(10, v) : 10);
+              }}
               className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono font-bold text-white text-base focus:border-cyan-500 focus:outline-none"
             />
           </div>

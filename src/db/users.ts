@@ -2,8 +2,6 @@ import { desc, eq, sql } from 'drizzle-orm';
 import { db } from './index.ts';
 import { users } from './schema.ts';
 
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'sajol3210@gmail.com').toLowerCase();
-
 function computeVipTier(points: number): string {
   if (points >= 5000) return 'ডায়মন্ড';
   if (points >= 2000) return 'প্লাটিনাম';
@@ -16,23 +14,35 @@ export async function getOrCreateUser(
   uid: string,
   email: string,
   username?: string,
-  emailVerified = false
+  hasAdminClaim = false
 ) {
   try {
     const normalizedEmail = email.toLowerCase();
-    const isAdminAccount = normalizedEmail === ADMIN_EMAIL && emailVerified;
     const cleanUsername = (username || normalizedEmail.split('@')[0] || 'খেলোয়াড়').slice(0, 64);
+    const desiredRole = hasAdminClaim ? 'admin' : 'user';
 
     const existing = await db.select().from(users).where(eq(users.uid, uid)).limit(1);
     if (existing.length > 0) {
       const current = existing[0];
-      if (isAdminAccount && current.role !== 'admin') {
-        const [promoted] = await db
+      const isGenericName =
+        !username ||
+        cleanUsername === 'খেলোয়াড়_২২' ||
+        cleanUsername === 'খেলোয়াড়' ||
+        cleanUsername === 'Player';
+      const shouldUpdateUsername = !isGenericName && current.username !== cleanUsername;
+      const shouldUpdateRole = current.role !== desiredRole;
+
+      if (shouldUpdateRole || shouldUpdateUsername) {
+        const [updatedUser] = await db
           .update(users)
-          .set({ role: 'admin', email: normalizedEmail, updatedAt: new Date() })
+          .set({
+            ...(shouldUpdateRole ? { role: desiredRole, email: normalizedEmail } : {}),
+            ...(shouldUpdateUsername ? { username: cleanUsername } : {}),
+            updatedAt: new Date(),
+          })
           .where(eq(users.uid, uid))
           .returning();
-        return promoted;
+        return updatedUser;
       }
       return current;
     }
@@ -43,7 +53,7 @@ export async function getOrCreateUser(
         uid,
         email: normalizedEmail,
         username: cleanUsername,
-        role: isAdminAccount ? 'admin' : 'user',
+        role: desiredRole,
         balance: 0,
         bonusBalance: 0,
         totalWon: 0,
@@ -55,6 +65,7 @@ export async function getOrCreateUser(
         target: users.uid,
         set: {
           email: normalizedEmail,
+          role: desiredRole,
           updatedAt: new Date(),
         },
       })

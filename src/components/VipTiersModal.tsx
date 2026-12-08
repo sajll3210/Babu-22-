@@ -15,8 +15,9 @@ import {
   Headphones,
   Coins,
 } from 'lucide-react';
-import { VIPTier, UserWallet } from '../types';
+import { VIPTier, UserWallet, VipFeatureConfig } from '../types';
 import { VIP_TIERS_CONFIG, TIER_ORDER, getTierRank } from '../utils/vip';
+import { DEFAULT_VIP_CONFIG } from '../data/featureDefaults';
 import { sound } from '../utils/audio';
 
 interface VipTiersModalProps {
@@ -24,6 +25,7 @@ interface VipTiersModalProps {
   onClose: () => void;
   wallet: UserWallet;
   onOpenDeposit?: () => void;
+  vipConfig?: VipFeatureConfig;
 }
 
 interface TierVisualTheme {
@@ -113,14 +115,25 @@ export const VipTiersModal: React.FC<VipTiersModalProps> = ({
   onClose,
   wallet,
   onOpenDeposit,
+  vipConfig = DEFAULT_VIP_CONFIG,
 }) => {
   const [selectedTier, setSelectedTier] = useState<VIPTier>(wallet.vipTier || 'ব্রোঞ্জ');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
 
   if (!isOpen) return null;
 
+  const findTierAdminConfig = (name: VIPTier) =>
+    (vipConfig.tiers || []).find((t) => t.tier === name);
+
   const currentRank = getTierRank(wallet.vipTier);
-  const currentTierConfig = VIP_TIERS_CONFIG[wallet.vipTier] || VIP_TIERS_CONFIG['ব্রোঞ্জ'];
+  const baseCurrentTier = VIP_TIERS_CONFIG[wallet.vipTier] || VIP_TIERS_CONFIG['ব্রোঞ্জ'];
+  const adminCurrentTier = findTierAdminConfig(wallet.vipTier);
+  const currentTierConfig = {
+    ...baseCurrentTier,
+    nextTierPoints:
+      adminCurrentTier !== undefined ? adminCurrentTier.nextTierPoints : baseCurrentTier.nextTierPoints,
+    cashback: adminCurrentTier?.cashback || baseCurrentTier.cashback,
+  };
   const nextTierPoints = currentTierConfig.nextTierPoints;
   const pointsToNext = nextTierPoints ? Math.max(0, nextTierPoints - wallet.vipPoints) : 0;
 
@@ -130,7 +143,7 @@ export const VipTiersModal: React.FC<VipTiersModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-fade-in font-sans">
+    <div className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-fade-in font-sans">
       <div className="bg-[#0b101f] border border-slate-800 rounded-3xl max-w-4xl w-full p-4 sm:p-6 text-white shadow-2xl relative my-auto max-h-[92vh] flex flex-col overflow-hidden">
         {/* Glow Accents */}
         <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -145,14 +158,15 @@ export const VipTiersModal: React.FC<VipTiersModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base sm:text-xl font-black tracking-wide text-white flex items-center gap-1.5">
-                  Babu22 VIP এলিট ক্লাব
+                  {vipConfig.clubTitle || 'Babu22 VIP এলিট ক্লাব'}
                 </h2>
                 <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-gradient-to-r from-amber-500/20 to-purple-500/20 text-amber-300 rounded-full border border-amber-500/30 font-mono">
                   ৫টি রিওয়ার্ড টিয়ার
                 </span>
               </div>
               <p className="text-xs text-gray-400 mt-0.5">
-                প্রতিটি বাজি ও ডিপোজিটে পয়েন্ট অর্জন করুন এবং আনলক করুন এক্সক্লুসিভ ক্যাশব্যাক ও ভিআইপি সুবিধা
+                {vipConfig.clubSubtitle ||
+                  'প্রতিটি বাজি ও ডিপোজিটে পয়েন্ট অর্জন করুন এবং আনলক করুন এক্সক্লুসিভ ক্যাশব্যাক ও ভিআইপি সুবিধা'}
               </p>
             </div>
           </div>
@@ -171,7 +185,7 @@ export const VipTiersModal: React.FC<VipTiersModalProps> = ({
         {/* Scrollable Modal Content */}
         <div className="overflow-y-auto flex-1 pr-1 space-y-4 my-3 relative z-10">
           {/* User's Current Status Banner */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/40 via-slate-900 to-purple-950/40 border border-amber-500/30 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-lg">
+          <div data-keep-dark="true" className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/40 via-slate-900 to-purple-950/40 border border-amber-500/30 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-lg">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-xl bg-slate-950 border border-amber-500/30 text-amber-400 flex items-center justify-center">
                 <Award className="w-6 h-6" />
@@ -257,7 +271,7 @@ export const VipTiersModal: React.FC<VipTiersModalProps> = ({
 
             <div className="text-[11px] text-gray-400 hidden sm:flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>প্রতি ২০ টাকা বাজি / ডিপোজিটে ১ পয়েন্ট অর্জিত হয়</span>
+              <span>{vipConfig.earnRuleLabel || 'প্রতি ২০ টাকা বাজি / ডিপোজিটে ১ পয়েন্ট অর্জিত হয়'}</span>
             </div>
           </div>
 
@@ -265,8 +279,23 @@ export const VipTiersModal: React.FC<VipTiersModalProps> = ({
           {viewMode === 'cards' && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {TIER_ORDER.map(tierName => {
-                const config = VIP_TIERS_CONFIG[tierName];
-                const theme = TIER_THEMES[tierName];
+                const adminTier = findTierAdminConfig(tierName);
+                const baseConfig = VIP_TIERS_CONFIG[tierName];
+                const config = {
+                  ...baseConfig,
+                  cashback: adminTier?.cashback || baseConfig.cashback,
+                  perks:
+                    adminTier && adminTier.perks.length > 0 ? adminTier.perks : baseConfig.perks,
+                  benefits: adminTier?.benefits || baseConfig.benefits,
+                };
+                const baseTheme = TIER_THEMES[tierName];
+                const theme = {
+                  ...baseTheme,
+                  pointsRange: adminTier?.pointsRange || baseTheme.pointsRange,
+                  withdrawalSpeed: adminTier?.withdrawalSpeed || baseTheme.withdrawalSpeed,
+                  maxWithdrawal: adminTier?.maxWithdrawal || baseTheme.maxWithdrawal,
+                  vipManager: adminTier?.vipManager || baseTheme.vipManager,
+                };
                 const rank = getTierRank(tierName);
                 const isCurrent = tierName === wallet.vipTier;
                 const isUnlocked = rank <= currentRank;
@@ -275,6 +304,7 @@ export const VipTiersModal: React.FC<VipTiersModalProps> = ({
                 return (
                   <div
                     key={tierName}
+                    data-keep-dark="true"
                     onClick={() => handleTierSelect(tierName)}
                     className={`rounded-2xl p-4 sm:p-5 flex flex-col justify-between cursor-pointer transition-all duration-200 border-2 relative overflow-hidden bg-gradient-to-b ${
                       theme.gradient
@@ -381,8 +411,20 @@ export const VipTiersModal: React.FC<VipTiersModalProps> = ({
                 </thead>
                 <tbody className="divide-y divide-slate-850">
                   {TIER_ORDER.map(tierName => {
-                    const config = VIP_TIERS_CONFIG[tierName];
-                    const theme = TIER_THEMES[tierName];
+                    const adminTier = findTierAdminConfig(tierName);
+                    const baseConfig = VIP_TIERS_CONFIG[tierName];
+                    const config = {
+                      ...baseConfig,
+                      cashback: adminTier?.cashback || baseConfig.cashback,
+                      benefits: adminTier?.benefits || baseConfig.benefits,
+                    };
+                    const baseTheme = TIER_THEMES[tierName];
+                    const theme = {
+                      ...baseTheme,
+                      pointsRange: adminTier?.pointsRange || baseTheme.pointsRange,
+                      withdrawalSpeed: adminTier?.withdrawalSpeed || baseTheme.withdrawalSpeed,
+                      maxWithdrawal: adminTier?.maxWithdrawal || baseTheme.maxWithdrawal,
+                    };
                     const isCurrent = tierName === wallet.vipTier;
 
                     return (

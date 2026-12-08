@@ -250,9 +250,24 @@ export const CrownOfAnuketGame: React.FC<CrownOfAnuketGameProps> = ({
   const [isSpinningWheel, setIsSpinningWheel] = useState(false);
   const [wheelPrize, setWheelPrize] = useState<string | null>(null);
 
+  const toastTimerRef = useRef<number | null>(null);
+  const nileRestartTimerRef = useRef<number | null>(null);
+  const reelSpinTimerRef = useRef<number | null>(null);
+  const wheelSpinTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+      if (nileRestartTimerRef.current !== null) clearTimeout(nileRestartTimerRef.current);
+      if (reelSpinTimerRef.current !== null) clearTimeout(reelSpinTimerRef.current);
+      if (wheelSpinTimerRef.current !== null) clearTimeout(wheelSpinTimerRef.current);
+    };
+  }, []);
+
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => {
+    if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
     }, 3500);
   }, []);
@@ -401,7 +416,8 @@ export const CrownOfAnuketGame: React.FC<CrownOfAnuketGameProps> = ({
           );
 
           // Return to waiting after 3 seconds
-          setTimeout(() => {
+          if (nileRestartTimerRef.current !== null) clearTimeout(nileRestartTimerRef.current);
+          nileRestartTimerRef.current = window.setTimeout(() => {
             setCrashState('waiting');
             setCountdown(5);
 
@@ -680,8 +696,8 @@ export const CrownOfAnuketGame: React.FC<CrownOfAnuketGameProps> = ({
   // Place Crash Bets
   const handlePlaceCrashBet = (betIndex: 1 | 2) => {
     if (betIndex === 1) {
-      if (balance < bet1.amount) {
-        showToast('অপর্যাপ্ত ব্যালেন্স! ডিপোজিট করুন');
+      if (!Number.isFinite(bet1.amount) || bet1.amount < 10 || balance < bet1.amount) {
+        showToast('অপর্যাপ্ত ব্যালেন্স বা ভুল অঙ্ক! ডিপোজিট করুন');
         if (onOpenDeposit) onOpenDeposit();
         return;
       }
@@ -689,8 +705,8 @@ export const CrownOfAnuketGame: React.FC<CrownOfAnuketGameProps> = ({
       setBet1(prev => ({ ...prev, hasBet: true, hasCashedOut: false }));
       if (soundEnabled) sound.playClick();
     } else {
-      if (balance < bet2.amount) {
-        showToast('অপর্যাপ্ত ব্যালেন্স! ডিপোজিট করুন');
+      if (!Number.isFinite(bet2.amount) || bet2.amount < 10 || balance < bet2.amount) {
+        showToast('অপর্যাপ্ত ব্যালেন্স বা ভুল অঙ্ক! ডিপোজিট করুন');
         if (onOpenDeposit) onOpenDeposit();
         return;
       }
@@ -719,7 +735,7 @@ export const CrownOfAnuketGame: React.FC<CrownOfAnuketGameProps> = ({
   const handleSpinTempleReels = useCallback(() => {
     if (isSpinning) return;
 
-    if (freeSpinsLeft === 0 && balance < slotBet) {
+    if (freeSpinsLeft === 0 && (!Number.isFinite(slotBet) || slotBet < 10 || balance < slotBet)) {
       showToast('অপর্যাপ্ত ব্যালেন্স! অনুগ্রহ করে ডিপোজিট করুন');
       if (onOpenDeposit) onOpenDeposit();
       return;
@@ -738,7 +754,8 @@ export const CrownOfAnuketGame: React.FC<CrownOfAnuketGameProps> = ({
     }
 
     // Step 1: Reel Spin animation delay
-    setTimeout(() => {
+    if (reelSpinTimerRef.current !== null) clearTimeout(reelSpinTimerRef.current);
+    reelSpinTimerRef.current = window.setTimeout(() => {
       // Generate new 6x5 grid
       const newGrid: TempleSymbol[][] = [];
       const counts: Record<string, number> = {};
@@ -864,7 +881,8 @@ export const CrownOfAnuketGame: React.FC<CrownOfAnuketGameProps> = ({
       sound.playEgyptianHarp();
     }
 
-    setTimeout(() => {
+    if (wheelSpinTimerRef.current !== null) clearTimeout(wheelSpinTimerRef.current);
+    wheelSpinTimerRef.current = window.setTimeout(() => {
       const won = WHEEL_PRIZES[prizeIndex];
       setIsSpinningWheel(false);
       setWheelPrize(won.label);

@@ -1,194 +1,120 @@
-import React, { useState } from 'react';
-import { Coins, Lock, Play, Sparkles, ArrowRight } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Coins, Play, Sparkles, ArrowRight } from 'lucide-react';
+import type { SlotShowcaseFeatureConfig } from '../types';
+import { DEFAULT_SLOT_SHOWCASE_CONFIG } from '../data/featureDefaults';
 
-interface SlotShowcaseSectionProps {
-  onSelectSlotAction: (slotName?: string) => void;
-}
-
-interface SlotPictureCard {
+export interface SlotLaunchInfo {
   id: string;
-  image: string;
   title: string;
   provider: string;
-  optionTag: string;
-}
-
-interface SlotPhotoBoard {
-  id: string;
   image: string;
-  titleEn: string;
-  titleBn: string;
-  subtitle: string;
   optionTag: string;
-  gamesCount: string;
 }
 
-const FEATURED_SLOT_PICTURE_CARDS: SlotPictureCard[] = [
-  { id: 'slot-pic-01', image: '/assets/aistudio/image_01_eb0caeba.png', title: 'Christmas 5 Sevens Hold & Win', provider: 'Novomatic', optionTag: 'Hold & Win' },
-  { id: 'slot-pic-02', image: '/assets/aistudio/image_02_eb4c9545.png', title: '5 Lions Reborn', provider: 'Pragmatic Play', optionTag: 'Megaways & Lions' },
-  { id: 'slot-pic-03', image: '/assets/aistudio/image_03_1d3a50ad.png', title: '5 Families', provider: 'Red Tiger', optionTag: 'Adventure Slots' },
-  { id: 'slot-pic-04', image: '/assets/aistudio/image_04_1c8c817e.png', title: 'Lucky Fruit', provider: 'GameArt', optionTag: 'Crazy & Arcade' },
-  { id: 'slot-pic-05', image: '/assets/aistudio/image_05_41d6705a.png', title: '5 Super Clover', provider: 'Novomatic', optionTag: 'Crazy & Arcade' },
-  { id: 'slot-pic-06', image: '/assets/aistudio/image_06_afb59916.png', title: '5 Lucky Lions', provider: 'Habanero', optionTag: 'Megaways & Lions' },
-  { id: 'slot-pic-07', image: '/assets/aistudio/image_07_d96df4fb.png', title: '5 Frozen Charms Megaways', provider: 'Pragmatic Play', optionTag: 'Megaways & Lions' },
-  { id: 'slot-pic-08', image: '/assets/aistudio/image_08_ddbcf7bf.png', title: '40 Mega Hotfire', provider: 'Novomatic', optionTag: '777 Classic' },
-  { id: 'slot-pic-09', image: '/assets/aistudio/image_09_4061c639.png', title: '50 Jokers Christmas', provider: 'Novomatic', optionTag: 'Crazy & Arcade' },
-  { id: 'slot-pic-10', image: '/assets/aistudio/image_10_3c24b2b2.png', title: '5 Lucky Sevens', provider: 'GameArt', optionTag: '777 Classic' },
-  { id: 'slot-pic-11', image: '/assets/aistudio/image_11_8323c0f9.png', title: '5 Lions', provider: 'Pragmatic Play', optionTag: 'Megaways & Lions' },
-  { id: 'slot-pic-12', image: '/assets/aistudio/image_12_8bb5a8c1.png', title: '40 Super Blazing Sevens', provider: 'GameArt', optionTag: '777 Classic' },
-  { id: 'slot-pic-13', image: '/assets/aistudio/image_13_f42befa8.png', title: '50 Jokers Hotfire', provider: 'Novomatic', optionTag: 'Crazy & Arcade' },
-  { id: 'slot-pic-14', image: '/assets/aistudio/image_14_55e97e6b.png', title: '5 Mariachis', provider: 'Habanero', optionTag: 'Adventure Slots' },
-  { id: 'slot-pic-15', image: '/assets/aistudio/image_15_43a8778a.png', title: '5 Lions Dance', provider: 'Pragmatic Play', optionTag: 'Megaways & Lions' },
-  { id: 'slot-pic-16', image: '/assets/aistudio/image_16_98b76c05.png', title: '40 Super Clover', provider: 'Novomatic', optionTag: 'Crazy & Arcade' },
-  { id: 'slot-pic-17', image: '/assets/aistudio/image_17_248fd692.png', title: '5000x Rush', provider: 'Platipus', optionTag: 'Crazy & Arcade' },
-  { id: 'slot-pic-18', image: '/assets/aistudio/image_18_1aff7950.png', title: '5 Sevens', provider: 'Novomatic', optionTag: '777 Classic' },
-  { id: 'slot-pic-19', image: '/assets/aistudio/image_19_f6c64593.png', title: '5 Lions Gold', provider: 'Pragmatic Play', optionTag: 'Megaways & Lions' },
-  { id: 'slot-pic-20', image: '/assets/aistudio/image_20_222616e9.png', title: '40 Super Heated Sevens', provider: 'GameArt', optionTag: '777 Classic' },
-  { id: 'slot-pic-21', image: '/assets/aistudio/image_21_da76e06b.png', title: '6 Jokers', provider: 'Pragmatic Play', optionTag: 'Crazy & Arcade' },
-  { id: 'slot-pic-22', image: '/assets/aistudio/image_22_46707926.png', title: '5 Sevens Dice', provider: 'Novomatic', optionTag: '777 Classic' },
-  { id: 'slot-pic-23', image: '/assets/aistudio/image_23_e0029b69.png', title: '5 Lions Megaways', provider: 'Pragmatic Play', optionTag: 'Megaways & Lions' },
-  { id: 'slot-pic-24', image: '/assets/aistudio/image_24_a0298371.png', title: '4 Four Squad', provider: 'Red Tiger', optionTag: 'Adventure Slots' },
-  { id: 'slot-pic-25', image: '/assets/aistudio/image_25_231399e7.png', title: '64 Gold Coins Hold & Win', provider: 'Booming Games', optionTag: 'Hold & Win' },
-  { id: 'slot-pic-26', image: '/assets/aistudio/image_26_88517f5d.png', title: '5 Sevens Hold & Win', provider: 'Novomatic', optionTag: 'Hold & Win' },
-  { id: 'slot-pic-27', image: '/assets/aistudio/image_27_66da3bcf.png', title: '5 Lions 2 Megaways', provider: 'Pragmatic Play', optionTag: 'Megaways & Lions' },
-  { id: 'slot-pic-28', image: '/assets/aistudio/image_28_17927f24.png', title: '5 Amazon Jewels', provider: 'Atomic Slot Lab', optionTag: 'Adventure Slots' },
-  { id: 'slot-pic-29', image: '/assets/aistudio/image_29_e60b25ec.png', title: '7th Heaven', provider: 'Betsoft', optionTag: '777 Classic' },
-  { id: 'slot-pic-30', image: '/assets/aistudio/image_30_0aafad9a.png', title: '777 Valentines', provider: 'Retro Gaming', optionTag: '777 Classic' },
-  { id: 'slot-pic-31', image: '/assets/aistudio/image_31_8c484fc2.png', title: '777 Oktoberfest', provider: 'Retro Gaming', optionTag: '777 Classic' },
-  { id: 'slot-pic-32', image: '/assets/aistudio/image_32_b93903fc.png', title: '777 Electro Spin', provider: 'Retro Gaming', optionTag: '777 Classic' },
-  { id: 'slot-pic-33', image: '/assets/aistudio/image_33_5d9211eb.png', title: "7's Luck", provider: 'Red Tiger', optionTag: '777 Classic' },
-  { id: 'slot-pic-34', image: '/assets/aistudio/image_34_fc6f3c5b.png', title: '777 Western', provider: 'Retro Gaming', optionTag: '777 Classic' },
-  { id: 'slot-pic-35', image: '/assets/aistudio/image_35_abd7c5c8.png', title: '777 Rush', provider: 'Pragmatic Play', optionTag: '777 Classic' },
-  { id: 'slot-pic-36', image: '/assets/aistudio/image_36_996f5289.png', title: '777 Fruits', provider: 'Retro Gaming', optionTag: '777 Classic' },
-  { id: 'slot-pic-37', image: '/assets/aistudio/image_37_158ccd67.png', title: '8 Bullets Hold & Win', provider: 'Novomatic', optionTag: 'Hold & Win' },
-  { id: 'slot-pic-38', image: '/assets/aistudio/image_38_79c90de4.png', title: '777 Xmas', provider: 'Retro Gaming', optionTag: '777 Classic' },
-  { id: 'slot-pic-39', image: '/assets/aistudio/image_39_ae8b7233.png', title: '777 Space', provider: 'Retro Gaming', optionTag: '777 Classic' },
-  { id: 'slot-pic-40', image: '/assets/aistudio/image_40_a27db8c3.png', title: '777 Heist', provider: 'Red Rake Gaming', optionTag: 'Adventure Slots' },
-  { id: 'slot-pic-41', image: '/assets/aistudio/image_41_b2f9a8b9.png', title: '8 Dragons', provider: 'Pragmatic Play', optionTag: 'Adventure Slots' },
-  { id: 'slot-pic-42', image: '/assets/aistudio/image_42_75ea24d4.png', title: '7s Fruit Fiesta', provider: 'Platipus', optionTag: 'Crazy & Arcade' },
-  { id: 'slot-pic-43', image: '/assets/aistudio/image_43_df55ea1c.png', title: '777 Strike', provider: 'Red Tiger', optionTag: '777 Classic' },
-  { id: 'slot-pic-44', image: '/assets/aistudio/image_44_9435cacd.png', title: '777 Heist 2: The Art Forger', provider: 'Red Rake Gaming', optionTag: 'Adventure Slots' },
-  { id: 'slot-pic-45', image: '/assets/aistudio/image_45_0d741aa3.png', title: '8 Golden Dragon Challenge', provider: 'Pragmatic Play', optionTag: 'Adventure Slots' },
-  { id: 'slot-pic-46', image: '/assets/aistudio/image_46_50e3a185.png', title: '7s Fury 20', provider: 'GameArt', optionTag: '777 Classic' },
-  { id: 'slot-pic-47', image: '/assets/aistudio/image_47_15673d71.png', title: '777 Summer', provider: 'Retro Gaming', optionTag: '777 Classic' },
-  { id: 'slot-pic-48', image: '/assets/aistudio/image_48_0e93d057.png', title: '777 Joyas De Los Muertos', provider: 'Retro Gaming', optionTag: '777 Classic' },
-  { id: 'slot-pic-49', image: '/assets/aistudio/image_49_164af909.png', title: '8-Bit Quest', provider: 'Platipus', optionTag: 'Adventure Slots' },
-  { id: 'slot-pic-50', image: '/assets/aistudio/image_50_52579de3.png', title: '7s Fury 40', provider: 'GameArt', optionTag: '777 Classic' },
-  { id: 'slot-pic-51', image: '/assets/aistudio/image_51_3c2ad2f9.png', title: '777 Super Strike', provider: 'Red Tiger', optionTag: '777 Classic' },
-  { id: 'slot-pic-52', image: '/assets/aistudio/image_52_f486288b.png', title: '777 Lucky Hits', provider: 'Retro Gaming', optionTag: '777 Classic' },
-  { id: 'slot-pic-53', image: '/assets/aistudio/image_53_493c1721.png', title: '80sPop', provider: 'AvatarUX', optionTag: 'Crazy & Arcade' },
-  { id: 'slot-pic-54', image: '/assets/aistudio/image_54_b0b73396.png', title: '7s and Diamonds', provider: 'GameArt', optionTag: '777 Classic' },
-  { id: 'slot-pic-55', image: '/assets/aistudio/image_55_b4e0f6d0.png', title: '777 Triple Seven', provider: 'Retro Gaming', optionTag: '777 Classic' },
-  { id: 'slot-pic-56', image: '/assets/aistudio/image_56_886ad036.png', title: '777 Magma Spins', provider: 'Retro Gaming', optionTag: '777 Classic' },
-];
+interface SlotShowcaseSectionProps {
+  onSelectSlotAction: (slot: SlotLaunchInfo) => void;
+  config?: SlotShowcaseFeatureConfig;
+}
 
-const SLOT_PHOTO_BOARDS: SlotPhotoBoard[] = [
-  {
-    id: 'crazy-slots',
-    image: '/assets/aistudio/Screenshot_15_836b86ba.png',
-    titleEn: 'Crazy Slots & Live Wheels',
-    titleBn: 'ক্রেজি স্লটস ও মেগা হুইল',
-    subtitle: 'Crazy Shark · Crazy Time · Three Crazy Piggies · Fruitbat Crazy',
-    optionTag: 'Crazy & Arcade',
-    gamesCount: '১৩+ গেম',
-  },
-  {
-    id: 'lions-megaways',
-    image: '/assets/aistudio/Screenshot_12_ad1e37dd.png',
-    titleEn: '5 Lions & Joker Series',
-    titleBn: '৫ লায়ন্স মেগাওয়েজ ও জোকার স্লট',
-    subtitle: '5 Lions Megaways · 40 Mega Hotfire · 50 Jokers · 64 Gold Coins',
-    optionTag: 'Megaways & Lions',
-    gamesCount: '২৮+ গেম',
-  },
-  {
-    id: 'classic-777',
-    image: '/assets/aistudio/Screenshot_13_cacf29dd.png',
-    titleEn: '777 Jackpot & Dragons',
-    titleBn: '৭৭৭ সুপার স্ট্রাইক ও ড্রাগন স্লট',
-    subtitle: '777 Rush · 777 Strike · 8 Dragons · 80sPop · 8 Bullets',
-    optionTag: '777 Classic',
-    gamesCount: '২৮+ গেম',
-  },
-  {
-    id: 'hold-and-win',
-    image: '/assets/aistudio/Screenshot_11_7be85157.png',
-    titleEn: 'Hold & Win Kingdoms',
-    titleBn: 'হোল্ড অ্যান্ড উইন ও থ্রি কিংডমস',
-    subtitle: '3 Kingdoms · 3 Witch Pots · 4 Horsemen · 40 Chilli Fruits',
-    optionTag: 'Hold & Win',
-    gamesCount: '২৮+ গেম',
-  },
-  {
-    id: 'ancient-adventures',
-    image: '/assets/aistudio/Screenshot_14_5dc1128e.png',
-    titleEn: 'Ancient Egypt & Aloha Slots',
-    titleBn: 'প্রাচীন মিশর ও অ্যাডভেঞ্চার স্লট',
-    subtitle: 'Ancient Egypt · Aloha Christmas · Alpha Eagle · Angel vs Sinner',
-    optionTag: 'Adventure Slots',
-    gamesCount: '২৮+ গেম',
-  },
-];
-
-const SLOT_OPTIONS = [
+const BASE_SLOT_OPTIONS = [
   'All Slots',
+  'Spinomenal',
+  'NetGame',
   '777 Classic',
   'Megaways & Lions',
   'Hold & Win',
   'Crazy & Arcade',
   'Adventure Slots',
-] as const;
+];
 
 export const SlotShowcaseSection: React.FC<SlotShowcaseSectionProps> = ({
   onSelectSlotAction,
+  config = DEFAULT_SLOT_SHOWCASE_CONFIG,
 }) => {
   const [activeOption, setActiveOption] = useState<string>('All Slots');
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
-  const visiblePictureCards =
-    activeOption === 'All Slots'
-      ? FEATURED_SLOT_PICTURE_CARDS
-      : FEATURED_SLOT_PICTURE_CARDS.filter(c => c.optionTag === activeOption);
+  const activeItems = useMemo(
+    () => (config.items || []).filter(c => c.isActive !== false),
+    [config.items]
+  );
 
-  const visibleBoards =
-    activeOption === 'All Slots'
-      ? SLOT_PHOTO_BOARDS
-      : SLOT_PHOTO_BOARDS.filter(b => b.optionTag === activeOption);
+  const activeBoards = useMemo(
+    () => (config.boards || []).filter(b => b.isActive !== false),
+    [config.boards]
+  );
+
+  const slotOptions = useMemo(() => {
+    const set = new Set<string>(BASE_SLOT_OPTIONS);
+    for (const item of activeItems) {
+      if (item.optionTag?.trim()) set.add(item.optionTag.trim());
+    }
+    for (const board of activeBoards) {
+      if (board.optionTag?.trim()) set.add(board.optionTag.trim());
+    }
+    return Array.from(set);
+  }, [activeItems, activeBoards]);
+
+  const effectiveOption = slotOptions.includes(activeOption) ? activeOption : 'All Slots';
+
+  const visiblePictureCards = useMemo(() => {
+    if (effectiveOption === 'All Slots') return activeItems;
+    return activeItems.filter(
+      c => c.provider === effectiveOption || c.optionTag === effectiveOption
+    );
+  }, [activeItems, effectiveOption]);
+
+  const visibleBoards = useMemo(() => {
+    if (
+      effectiveOption === 'All Slots' ||
+      effectiveOption === 'NetGame' ||
+      effectiveOption === 'Spinomenal'
+    ) {
+      return activeBoards;
+    }
+    return activeBoards.filter(b => b.optionTag === effectiveOption);
+  }, [activeBoards, effectiveOption]);
 
   const markImageFailed = (id: string) => {
     setFailedImages(prev => ({ ...prev, [id]: true }));
   };
 
+  if (activeItems.length === 0 && activeBoards.length === 0) {
+    return null;
+  }
+
   return (
     <section
       aria-label="Featured Slots Showcase"
-      className="my-6 bg-[#111827] border border-gray-800 rounded-2xl p-4 sm:p-5 shadow-xl"
+      className="my-5 bg-gradient-to-br from-white via-amber-50/35 to-white dark:from-[#130e05] dark:via-[#0b0e16] dark:to-[#150e06] border border-amber-200/80 dark:border-amber-500/45 rounded-2xl p-3 sm:p-4 shadow-lg shadow-amber-500/5 dark:shadow-[0_12px_32px_rgba(245,158,11,0.12)] transition-colors"
     >
       {/* Section Header + Slot Option Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-gray-800/80">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pb-3 border-b border-amber-200/60 dark:border-amber-500/25">
         <div>
-          <div className="flex items-center gap-2 text-xs text-amber-400 font-semibold">
+          <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400 font-bold">
             <Coins className="w-4 h-4 shrink-0" />
-            <span>স্লট অপশন (Slot Options)</span>
+            <span>{config.kickerLabel || 'স্লট অপশন (Slot Options)'}</span>
             <span aria-hidden="true">·</span>
-            <span className="text-gray-400">৫৬+ প্রিমিয়াম স্লট গেম</span>
+            <span className="text-slate-600 dark:text-amber-200/70 font-semibold">
+              {activeItems.length}টি প্রিমিয়াম স্লট গেম
+            </span>
           </div>
-          <h2 className="text-lg sm:text-xl font-extrabold text-white mt-1">
-            প্রিমিয়াম স্লট কালেকশন (Premium Slots)
+          <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-amber-50 mt-0.5">
+            {config.sectionTitle || 'প্রিমিয়াম স্লট কালেকশন (Premium Slots)'}
           </h2>
         </div>
 
-        {/* Interactive Slot Option Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {SLOT_OPTIONS.map(opt => (
+        {/* Interactive Slot Option Tabs (smooth horizontal swipe on mobile) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible">
+          {slotOptions.map(opt => (
             <button
               key={opt}
               type="button"
               onClick={() => setActiveOption(opt)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                activeOption === opt
-                  ? 'bg-amber-500 text-slate-950 shadow-sm'
-                  : 'bg-slate-900 text-gray-300 hover:bg-slate-800 border border-gray-800'
+              className={`px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                effectiveOption === opt
+                  ? 'bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 shadow-sm shadow-amber-500/35 border border-yellow-200/70'
+                  : 'bg-amber-50/70 dark:bg-[#0d1018] text-slate-700 dark:text-amber-100/80 hover:bg-amber-100 dark:hover:bg-[#191307] border border-amber-200/70 dark:border-amber-500/25'
               }`}
             >
               {opt}
@@ -197,16 +123,24 @@ export const SlotShowcaseSection: React.FC<SlotShowcaseSectionProps> = ({
         </div>
       </div>
 
-      {/* Beginning of Slot Options: All 56 Individual Slot Thumbnail Pictures */}
-      <div className="mt-4">
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-2.5 sm:gap-3">
+      {/* Slot Thumbnail Pictures: 3 per row on mobile, compact icons across desktop */}
+      <div data-keep-dark="true" className="mt-3">
+        <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-8 xl:grid-cols-10 gap-1.5 sm:gap-2.5">
           {visiblePictureCards.map(card => (
             <button
               key={card.id}
               type="button"
-              onClick={() => onSelectSlotAction(card.title)}
+              onClick={() =>
+                onSelectSlotAction({
+                  id: card.id,
+                  title: card.title,
+                  provider: card.provider,
+                  image: card.image,
+                  optionTag: card.optionTag,
+                })
+              }
               aria-label={`${card.title} (${card.provider})`}
-              className="group relative aspect-[3/4] w-full rounded-xl overflow-hidden border border-gray-800 hover:border-amber-400 bg-slate-950 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer text-left"
+              className="group relative aspect-[3/4] w-full rounded-lg sm:rounded-xl overflow-hidden border border-gray-800 hover:border-amber-400 bg-slate-950 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer text-left"
             >
               {!failedImages[card.id] ? (
                 <img
@@ -218,24 +152,24 @@ export const SlotShowcaseSection: React.FC<SlotShowcaseSectionProps> = ({
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center p-2 bg-gradient-to-br from-slate-900 to-slate-950 text-center">
-                  <Sparkles className="w-5 h-5 text-amber-400 mb-1.5" />
-                  <span className="text-[11px] font-bold text-white leading-tight line-clamp-2">
+                <div className="w-full h-full flex flex-col items-center justify-center p-1.5 bg-gradient-to-br from-slate-900 to-slate-950 text-center">
+                  <Sparkles className="w-4 h-4 text-amber-400 mb-1" />
+                  <span className="text-[10px] font-bold text-white leading-tight line-clamp-2">
                     {card.title}
                   </span>
-                  <span className="text-[10px] text-gray-400 mt-1">{card.provider}</span>
+                  <span className="text-[9px] text-gray-400 mt-0.5">{card.provider}</span>
                 </div>
               )}
 
               {/* Hover Play Overlay */}
-              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center p-2 text-center">
-                <span className="w-10 h-10 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/40 mb-1.5 transform scale-90 group-hover:scale-100 transition-transform">
-                  <Play className="w-4 h-4 fill-slate-950 ml-0.5" />
+              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center p-1.5 text-center">
+                <span className="w-8 h-8 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/40 mb-1 transform scale-90 group-hover:scale-100 transition-transform">
+                  <Play className="w-3.5 h-3.5 fill-slate-950 ml-0.5" />
                 </span>
-                <span className="text-[11px] font-extrabold text-white leading-tight line-clamp-2 drop-shadow">
+                <span className="text-[10px] font-extrabold text-white leading-tight line-clamp-2 drop-shadow">
                   {card.title}
                 </span>
-                <span className="text-[10px] text-amber-300 font-semibold mt-0.5">
+                <span className="text-[9px] text-amber-300 font-semibold mt-0.5">
                   খেলুন
                 </span>
               </div>
@@ -245,18 +179,39 @@ export const SlotShowcaseSection: React.FC<SlotShowcaseSectionProps> = ({
       </div>
 
       {/* Slot Gallery Boards Below Individual Cards */}
-      <div className="mt-5 pt-4 border-t border-gray-800/70 space-y-4">
-        {visibleBoards.length > 0 && (
+      {visibleBoards.length > 0 && (
+        <div className="mt-5 pt-4 border-t border-gray-800/70 space-y-4">
           <div
             role="button"
             tabIndex={0}
-            onClick={() => onSelectSlotAction(visibleBoards[0].titleEn)}
+            onClick={() => {
+              const matched =
+                activeItems.find(c => c.optionTag === visibleBoards[0].optionTag) ||
+                activeItems[0];
+              onSelectSlotAction({
+                id: visibleBoards[0].id,
+                title: visibleBoards[0].titleEn,
+                provider: matched?.provider || 'Spinomenal',
+                image: visibleBoards[0].image,
+                optionTag: visibleBoards[0].optionTag,
+              });
+            }}
             onKeyDown={e => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                onSelectSlotAction(visibleBoards[0].titleEn);
+                const matched =
+                  activeItems.find(c => c.optionTag === visibleBoards[0].optionTag) ||
+                  activeItems[0];
+                onSelectSlotAction({
+                  id: visibleBoards[0].id,
+                  title: visibleBoards[0].titleEn,
+                  provider: matched?.provider || 'Spinomenal',
+                  image: visibleBoards[0].image,
+                  optionTag: visibleBoards[0].optionTag,
+                });
               }
             }}
+            data-keep-dark="true"
             className="group relative rounded-xl overflow-hidden border border-gray-800 hover:border-amber-500/70 transition-all cursor-pointer bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
             <img
@@ -284,62 +239,82 @@ export const SlotShowcaseSection: React.FC<SlotShowcaseSectionProps> = ({
               </span>
             </div>
           </div>
-        )}
 
-        {visibleBoards.length > 1 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {visibleBoards.slice(1).map(board => (
-              <div
-                key={board.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => onSelectSlotAction(board.titleEn)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelectSlotAction(board.titleEn);
-                  }
-                }}
-                className="group relative rounded-xl overflow-hidden border border-gray-800 hover:border-amber-500/70 bg-slate-950 transition-all cursor-pointer flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-              >
-                <div className="relative w-full overflow-hidden bg-slate-900">
-                  <img
-                    src={board.image}
-                    alt={board.titleEn}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-48 sm:h-56 object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20 opacity-80 group-hover:opacity-90 transition-opacity" />
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs shadow-xl">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>খেলতে ক্লিক করুন (Play Now)</span>
+          {visibleBoards.length > 1 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {visibleBoards.slice(1).map(board => (
+                <div
+                  key={board.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    const matched =
+                      activeItems.find(c => c.optionTag === board.optionTag) ||
+                      activeItems[0];
+                    onSelectSlotAction({
+                      id: board.id,
+                      title: board.titleEn,
+                      provider: matched?.provider || 'Spinomenal',
+                      image: board.image,
+                      optionTag: board.optionTag,
+                    });
+                  }}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      const matched =
+                        activeItems.find(c => c.optionTag === board.optionTag) ||
+                        activeItems[0];
+                      onSelectSlotAction({
+                        id: board.id,
+                        title: board.titleEn,
+                        provider: matched?.provider || 'Spinomenal',
+                        image: board.image,
+                        optionTag: board.optionTag,
+                      });
+                    }
+                  }}
+                  className="group relative rounded-xl overflow-hidden border border-amber-200 dark:border-amber-500/35 hover:border-amber-500 dark:hover:border-amber-400 bg-white dark:bg-[#0b0d14] transition-all cursor-pointer flex flex-col shadow-sm hover:shadow-md dark:hover:shadow-amber-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                >
+                  <div data-keep-dark="true" className="relative w-full overflow-hidden bg-slate-900">
+                    <img
+                      src={board.image}
+                      alt={board.titleEn}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-48 sm:h-56 object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20 opacity-80 group-hover:opacity-90 transition-opacity" />
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs shadow-xl">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>খেলতে ক্লিক করুন (Play Now)</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 flex items-center justify-between gap-3 bg-white dark:bg-[#0e1018]">
+                    <div className="min-w-0">
+                      <div className="text-[11px] text-amber-700 dark:text-amber-400 font-bold">
+                        {board.optionTag} · {board.gamesCount}
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate mt-0.5">
+                        {board.titleBn}
+                      </h3>
+                      <p className="text-[11px] text-slate-600 dark:text-gray-400 truncate mt-0.5">
+                        {board.subtitle}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-amber-100 group-hover:bg-amber-500 dark:bg-amber-500/15 dark:group-hover:bg-amber-500 text-amber-800 group-hover:text-slate-950 dark:text-amber-400 dark:group-hover:text-slate-950 text-xs font-bold whitespace-nowrap shrink-0 transition-colors border border-amber-300 dark:border-amber-500/30">
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>খেলুন</span>
                     </span>
                   </div>
                 </div>
-
-                <div className="p-3.5 flex items-center justify-between gap-3 bg-[#0f1624]">
-                  <div className="min-w-0">
-                    <div className="text-[11px] text-amber-400 font-semibold">
-                      {board.optionTag} · {board.gamesCount}
-                    </div>
-                    <h3 className="text-sm font-bold text-white truncate mt-0.5">
-                      {board.titleBn}
-                    </h3>
-                    <p className="text-[11px] text-gray-400 truncate mt-0.5">
-                      {board.subtitle}
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-800 group-hover:bg-amber-500 text-amber-400 group-hover:text-slate-950 text-xs font-bold whitespace-nowrap shrink-0 transition-colors">
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>খেলুন</span>
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 };

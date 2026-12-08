@@ -1,17 +1,81 @@
 <!doctype html>
-<html lang="en">
+<html lang="bn">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Babu22 - Online Casino & Sports Betting</title>
-    <meta name="description" content="Babu22 - Premier Online Casino & Sports Betting Portal featuring Live Dealer Tables, Babu22, Aviator, Slots, Under 7, and VIP Rewards." />
-    <meta property="og:title" content="Babu22 - Online Casino & Sports Betting" />
-    <meta property="og:description" content="Babu22 - Premier Online Casino & Sports Betting Portal featuring Live Dealer Tables, Babu22, Aviator, Slots, Under 7, and VIP Rewards." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Babu22 – Online Casino, Aviator, Slots &amp; Live Games</title>
+    <meta
+      name="description"
+      content="Play Aviator, Live Roulette, Fortune Gems, Super Ace &amp; VIP Jackpot Spin on Babu22 with instant bKash, Nagad and Rocket payouts."
+    />
+
+    <!-- Favicons & PWA App Icons -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <!-- PWA & Mobile Browser Meta -->
+    <meta name="theme-color" content="#07090f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Babu22" />
+
+    <!-- OpenGraph Social Cards -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Babu22" />
+    <meta property="og:title" content="Babu22 – Online Casino, Aviator, Slots &amp; Live Games" />
+    <meta
+      property="og:description"
+      content="Play Aviator, Live Roulette, Fortune Gems, Super Ace &amp; VIP Jackpot Spin on Babu22 with instant bKash, Nagad and Rocket payouts."
+    />
+    <meta property="og:image" content="/pwa-512x512.png" />
+
+    <!-- Twitter / X Social Cards -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Babu22 – Online Casino, Aviator, Slots &amp; Live Games" />
+    <meta
+      name="twitter:description"
+      content="Play Aviator, Live Roulette, Fortune Gems, Super Ace &amp; VIP Jackpot Spin on Babu22 with instant bKash, Nagad and Rocket payouts."
+    />
+    <meta name="twitter:image" content="/pwa-512x512.png" />
+
+    <!-- Schema.org Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Babu22",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "All",
+        "description": "Play Aviator, Live Roulette, Fortune Gems, Super Ace & VIP Jackpot Spin on Babu22 with instant bKash, Nagad and Rocket payouts."
+      }
+    </script>
+
+    <!-- Fonts: Hind Siliguri + Outfit -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Outfit:wght@400;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('babu22_theme_v3') === 'light' ? 'light' : 'dark';
+          var r = document.documentElement;
+          r.classList.add(t);
+          r.setAttribute('data-theme', t);
+          r.style.colorScheme = t;
+          var canonical = document.createElement('link');
+          canonical.rel = 'canonical';
+          canonical.href = window.location.origin + window.location.pathname;
+          document.head.appendChild(canonical);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

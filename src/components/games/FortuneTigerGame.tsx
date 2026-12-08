@@ -25,6 +25,7 @@ interface FortuneTigerGameProps {
   balance: number;
   onUpdateBalance: (amount: number, description: string) => void;
   onClose: () => void;
+  onOpenDeposit?: () => void;
 }
 
 // 7 Authentic Fortune Tiger symbols
@@ -138,6 +139,7 @@ export const FortuneTigerGame: React.FC<FortuneTigerGameProps> = ({
   balance,
   onUpdateBalance,
   onClose,
+  onOpenDeposit,
 }) => {
   const [bet, setBet] = useState<number>(50);
   const [isSpinning, setIsSpinning] = useState<boolean>(false);
@@ -189,6 +191,27 @@ export const FortuneTigerGame: React.FC<FortuneTigerGameProps> = ({
 
   const autoSpinRef = useRef(autoSpinCount);
   autoSpinRef.current = autoSpinCount;
+
+  const isMountedRef = useRef(true);
+  const timersRef = useRef<number[]>([]);
+
+  const scheduleTimer = useCallback((fn: () => void, delay: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((t) => t !== id);
+      if (isMountedRef.current) fn();
+    }, delay);
+    timersRef.current.push(id);
+    return id;
+  }, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
 
   const playSound = useCallback((fn: () => void) => {
     if (!isSoundMuted) fn();
@@ -310,6 +333,7 @@ export const FortuneTigerGame: React.FC<FortuneTigerGameProps> = ({
       setAutoSpinCount(0);
       playSound(() => sound.playCrash());
       setTigerDialogue('আপনার একাউন্টে পর্যাপ্ত ব্যালেন্স নেই! ডিপোজিট করুন।');
+      onOpenDeposit?.();
       return;
     }
 
@@ -331,17 +355,17 @@ export const FortuneTigerGame: React.FC<FortuneTigerGameProps> = ({
     const spinDuration = isTurbo ? 400 : 900;
 
     // Sequential reel stops
-    setTimeout(() => {
+    scheduleTimer(() => {
       setSpinningReels([false, true, true]);
       playSound(() => sound.playSpinTick());
     }, spinDuration * 0.5);
 
-    setTimeout(() => {
+    scheduleTimer(() => {
       setSpinningReels([false, false, true]);
       playSound(() => sound.playSpinTick());
     }, spinDuration * 0.75);
 
-    setTimeout(() => {
+    scheduleTimer(() => {
       setSpinningReels([false, false, false]);
 
       if (triggerFeature) {
@@ -418,7 +442,7 @@ export const FortuneTigerGame: React.FC<FortuneTigerGameProps> = ({
         // Handle auto-spin
         if (autoSpinRef.current > 0) {
           setAutoSpinCount(c => c - 1);
-          setTimeout(() => {
+          scheduleTimer(() => {
             executeSpin();
           }, isTurbo ? 600 : 1200);
         }
@@ -433,7 +457,9 @@ export const FortuneTigerGame: React.FC<FortuneTigerGameProps> = ({
     getRandomSymbol,
     evaluateGrid,
     onUpdateBalance,
+    onOpenDeposit,
     playSound,
+    scheduleTimer,
   ]);
 
   // START FORTUNE TIGER RESPIN FEATURE
@@ -468,7 +494,7 @@ export const FortuneTigerGame: React.FC<FortuneTigerGameProps> = ({
 
     const spinDuration = isTurbo ? 350 : 700;
 
-    setTimeout(() => {
+    scheduleTimer(() => {
       setSpinningReels([false, false, false]);
       const newGrid = [...currentGrid];
       const newlyLocked = new Set(currentLocked);
@@ -523,7 +549,7 @@ export const FortuneTigerGame: React.FC<FortuneTigerGameProps> = ({
         setTigerMood('respin');
         setTigerDialogue(`🎉 আরও প্রতীক লক হয়েছে! (${newlyLocked.size}/৯) রিস্পিন চলছে...`);
 
-        setTimeout(() => {
+        scheduleTimer(() => {
           runFeatureRespin(newlyLocked, newGrid, chosen, round + 1);
         }, isTurbo ? 500 : 900);
       } else {
@@ -532,7 +558,7 @@ export const FortuneTigerGame: React.FC<FortuneTigerGameProps> = ({
         finishFeature(newGrid, newlyLocked, chosen, false);
       }
     }, spinDuration);
-  }, [isTurbo, playSound]);
+  }, [isTurbo, playSound, scheduleTimer]);
 
   // Finish Fortune Tiger feature and calculate payouts
   const finishFeature = (
@@ -590,6 +616,7 @@ export const FortuneTigerGame: React.FC<FortuneTigerGameProps> = ({
     if (balance < cost) {
       playSound(() => sound.playCrash());
       setTigerDialogue(`বোনাস ক্রয়ের জন্য পর্যাপ্ত ব্যালেন্স নেই! প্রয়োজন ৳${cost}।`);
+      onOpenDeposit?.();
       return;
     }
     onUpdateBalance(-cost, `ফরচুন টাইগার বোনাস ক্রয়: ৳${cost}`);
@@ -761,7 +788,7 @@ export const FortuneTigerGame: React.FC<FortuneTigerGameProps> = ({
                   isFullGrid10x
                     ? 'w-full bg-gradient-to-r from-yellow-300 to-amber-500'
                     : isTigerFeatureActive
-                    ? `bg-amber-400 w-[${(lockedIndices.size / 9) * 100}%]`
+                    ? 'bg-amber-400'
                     : 'w-1/6 bg-amber-600/60'
                 }`}
                 style={{

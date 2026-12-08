@@ -46,9 +46,23 @@ export const DriftyGame: React.FC<DriftyGameProps> = ({
   // Multiplier history
   const [history, setHistory] = useState<number[]>([1.88, 5.4, 1.25, 2.7, 1.1, 14.5, 3.2]);
 
+  const restartTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (restartTimerRef.current !== null) clearTimeout(restartTimerRef.current);
+      if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3000);
+    if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMsg(null);
+      toastTimerRef.current = null;
+    }, 3000);
   };
 
   const generateSpinOutPoint = useCallback(() => {
@@ -202,7 +216,9 @@ export const DriftyGame: React.FC<DriftyGameProps> = ({
           setHasBet(false);
           setHasCashedOut(false);
 
-          setTimeout(() => {
+          if (restartTimerRef.current !== null) clearTimeout(restartTimerRef.current);
+          restartTimerRef.current = window.setTimeout(() => {
+            restartTimerRef.current = null;
             setGameState('WAITING');
             setCountdown(5);
           }, 3000);
@@ -216,7 +232,7 @@ export const DriftyGame: React.FC<DriftyGameProps> = ({
   }, [gameState, countdown, currentMultiplier, spinOutPoint, hasBet, hasCashedOut, autoCashout, generateSpinOutPoint, soundEnabled]);
 
   const handlePlaceBet = () => {
-    if (balance < betAmount) {
+    if (!Number.isFinite(betAmount) || betAmount < 10 || balance < betAmount) {
       showToast('অপর্যাপ্ত ব্যালেন্স! ডিপোজিট করুন।');
       if (soundEnabled) sound.playCrash();
       return;
@@ -356,7 +372,10 @@ export const DriftyGame: React.FC<DriftyGameProps> = ({
               type="number"
               disabled={hasBet && gameState === 'DRIFTING'}
               value={betAmount}
-              onChange={e => setBetAmount(Math.max(10, Number(e.target.value)))}
+              onChange={e => {
+                const v = Number(e.target.value);
+                setBetAmount(Number.isFinite(v) ? Math.max(10, v) : 10);
+              }}
               className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono font-bold text-white text-base focus:border-rose-500 focus:outline-none"
             />
           </div>
@@ -367,7 +386,10 @@ export const DriftyGame: React.FC<DriftyGameProps> = ({
               type="number"
               step="0.1"
               value={autoCashout}
-              onChange={e => setAutoCashout(Number(e.target.value))}
+              onChange={e => {
+                const v = Number(e.target.value);
+                setAutoCashout(Number.isFinite(v) ? Math.max(1.1, v) : 1.1);
+              }}
               className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono font-bold text-rose-400 text-base focus:border-rose-500 focus:outline-none"
             />
           </div>

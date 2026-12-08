@@ -161,6 +161,16 @@ export const DiceGame: React.FC<DiceGameProps> = ({
   ]);
 
   const autoRollRef = useRef<NodeJS.Timeout | null>(null);
+  const rollIntervalRef = useRef<number | null>(null);
+  const rollTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (autoRollRef.current) clearTimeout(autoRollRef.current);
+      if (rollIntervalRef.current !== null) clearInterval(rollIntervalRef.current);
+      if (rollTimeoutRef.current !== null) clearTimeout(rollTimeoutRef.current);
+    };
+  }, []);
 
   const playSound = useCallback(
     (fn: () => void) => {
@@ -188,8 +198,11 @@ export const DiceGame: React.FC<DiceGameProps> = ({
     setLastTwinWin(null);
     playSound(() => sound.playClick());
 
+    if (rollIntervalRef.current !== null) clearInterval(rollIntervalRef.current);
+    if (rollTimeoutRef.current !== null) clearTimeout(rollTimeoutRef.current);
+
     // Tumble animation interval
-    const rollInterval = setInterval(() => {
+    rollIntervalRef.current = window.setInterval(() => {
       setDie1(Math.floor(Math.random() * 6) + 1);
       setDie2(Math.floor(Math.random() * 6) + 1);
       playSound(() => sound.playSpinTick());
@@ -197,8 +210,12 @@ export const DiceGame: React.FC<DiceGameProps> = ({
 
     const rollDuration = turboMode ? 350 : 800;
 
-    setTimeout(() => {
-      clearInterval(rollInterval);
+    rollTimeoutRef.current = window.setTimeout(() => {
+      if (rollIntervalRef.current !== null) {
+        clearInterval(rollIntervalRef.current);
+        rollIntervalRef.current = null;
+      }
+      rollTimeoutRef.current = null;
       const final1 = Math.floor(Math.random() * 6) + 1;
       const final2 = Math.floor(Math.random() * 6) + 1;
       const sum = final1 + final2;
@@ -288,15 +305,22 @@ export const DiceGame: React.FC<DiceGameProps> = ({
     setLastSliderWin(null);
     playSound(() => sound.playClick());
 
-    const rollInterval = setInterval(() => {
+    if (rollIntervalRef.current !== null) clearInterval(rollIntervalRef.current);
+    if (rollTimeoutRef.current !== null) clearTimeout(rollTimeoutRef.current);
+
+    rollIntervalRef.current = window.setInterval(() => {
       setLastSliderRoll(Math.floor(Math.random() * 100) + 1);
       playSound(() => sound.playSpinTick());
     }, turboMode ? 35 : 60);
 
     const rollDuration = turboMode ? 350 : 700;
 
-    setTimeout(() => {
-      clearInterval(rollInterval);
+    rollTimeoutRef.current = window.setTimeout(() => {
+      if (rollIntervalRef.current !== null) {
+        clearInterval(rollIntervalRef.current);
+        rollIntervalRef.current = null;
+      }
+      rollTimeoutRef.current = null;
       const final = Math.floor(Math.random() * 100) + 1;
       setLastSliderRoll(final);
       setIsRolling(false);
@@ -420,13 +444,13 @@ export const DiceGame: React.FC<DiceGameProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#080c16] text-white select-none font-sans overflow-hidden">
+    <div className="flex flex-col min-h-full h-full bg-[#080c16] text-white select-none font-sans overflow-y-auto overflow-x-clip">
       {/* 1. Header Bar */}
       <div className="flex items-center justify-between px-3 py-2 bg-[#0e1424] border-b border-gray-800 shrink-0">
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
-              sound.playClick();
+              playSound(() => sound.playClick());
               setAutoRollCount(0);
               onClose();
             }}
@@ -544,7 +568,7 @@ export const DiceGame: React.FC<DiceGameProps> = ({
       </div>
 
       {/* 3. Main Arena */}
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
+      <div className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden min-h-0">
         {/* Left Arena: Active Mode Visual Board */}
         <div className="flex-1 flex flex-col p-3 sm:p-5 items-center justify-center relative overflow-y-auto">
           {mode === '3d_craps' ? (

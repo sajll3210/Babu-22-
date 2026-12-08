@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   Volume2,
@@ -60,9 +60,21 @@ export const BoomChestGame: React.FC<BoomChestGameProps> = ({
     { mult: 1.65, won: true, amount: 330 },
   ]);
 
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3000);
+    if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMsg(null);
+      toastTimerRef.current = null;
+    }, 3000);
   };
 
   // Pre-generate chest visual layout
@@ -81,7 +93,7 @@ export const BoomChestGame: React.FC<BoomChestGameProps> = ({
   };
 
   const handleStartGame = () => {
-    if (balance < betAmount) {
+    if (!Number.isFinite(betAmount) || betAmount < 10 || balance < betAmount) {
       showToast('অপর্যাপ্ত ব্যালেন্স! দয়া করে ডিপোজিট করুন।');
       if (soundEnabled) sound.playCrash();
       return;
@@ -362,7 +374,10 @@ export const BoomChestGame: React.FC<BoomChestGameProps> = ({
                 type="number"
                 disabled={isPlaying}
                 value={betAmount}
-                onChange={e => setBetAmount(Math.max(10, Number(e.target.value)))}
+                onChange={e => {
+                  const v = Number(e.target.value);
+                  setBetAmount(Number.isFinite(v) ? Math.max(10, v) : 10);
+                }}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-8 pr-4 font-mono font-bold text-white text-base focus:border-amber-500 focus:outline-none disabled:opacity-50"
               />
             </div>

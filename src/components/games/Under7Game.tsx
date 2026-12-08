@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Volume2, VolumeX, Sparkles, Plus, RotateCcw, Trophy, HelpCircle, AlertCircle } from 'lucide-react';
 import { GameItem } from '../../types';
 import { sound } from '../../utils/audio';
@@ -126,6 +126,25 @@ export const Under7Game: React.FC<Under7GameProps> = ({
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [lowBalanceAlert, setLowBalanceAlert] = useState<boolean>(false);
   const [showRules, setShowRules] = useState<boolean>(false);
+  const rollIntervalRef = useRef<number | null>(null);
+  const rollTimeoutRef = useRef<number | null>(null);
+  const soundEnabledRef = useRef<boolean>(soundEnabled);
+  const betsRef = useRef<BetState>(bets);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    betsRef.current = bets;
+  }, [bets]);
+
+  useEffect(() => {
+    return () => {
+      if (rollIntervalRef.current !== null) clearInterval(rollIntervalRef.current);
+      if (rollTimeoutRef.current !== null) clearTimeout(rollTimeoutRef.current);
+    };
+  }, []);
 
   // History of recent rolls
   const [history, setHistory] = useState<RollHistoryItem[]>([
@@ -212,15 +231,22 @@ export const Under7Game: React.FC<Under7GameProps> = ({
     setLastWinAmount(null);
     setLowBalanceAlert(false);
 
+    if (rollIntervalRef.current !== null) clearInterval(rollIntervalRef.current);
+    if (rollTimeoutRef.current !== null) clearTimeout(rollTimeoutRef.current);
+
     // Roll animation ticker
-    const interval = setInterval(() => {
+    rollIntervalRef.current = window.setInterval(() => {
       setDie1(Math.floor(Math.random() * 6) + 1);
       setDie2(Math.floor(Math.random() * 6) + 1);
-      if (soundEnabled) sound.playSpinTick();
+      if (soundEnabledRef.current) sound.playSpinTick();
     }, 80);
 
-    setTimeout(() => {
-      clearInterval(interval);
+    rollTimeoutRef.current = window.setTimeout(() => {
+      if (rollIntervalRef.current !== null) {
+        clearInterval(rollIntervalRef.current);
+        rollIntervalRef.current = null;
+      }
+      rollTimeoutRef.current = null;
       const finalDie1 = Math.floor(Math.random() * 6) + 1;
       const finalDie2 = Math.floor(Math.random() * 6) + 1;
       const sum = finalDie1 + finalDie2;
@@ -231,15 +257,16 @@ export const Under7Game: React.FC<Under7GameProps> = ({
       setIsRolling(false);
 
       const zone: 'under7' | 'lucky7' | 'over7' = sum < 7 ? 'under7' : sum === 7 ? 'lucky7' : 'over7';
+      const activeBets = betsRef.current;
 
       // Payout Calculation
       let winnings = 0;
-      if (sum < 7 && bets.under7 > 0) winnings += bets.under7 * 2.0;
-      if (sum === 7 && bets.lucky7 > 0) winnings += bets.lucky7 * 5.0;
-      if (sum > 7 && bets.over7 > 0) winnings += bets.over7 * 2.0;
-      if (isEven && bets.even > 0) winnings += Math.floor(bets.even * 1.95);
-      if (!isEven && bets.odd > 0) winnings += Math.floor(bets.odd * 1.95);
-      if (isPair && bets.pair > 0) winnings += bets.pair * 6.0;
+      if (sum < 7 && activeBets.under7 > 0) winnings += activeBets.under7 * 2.0;
+      if (sum === 7 && activeBets.lucky7 > 0) winnings += activeBets.lucky7 * 5.0;
+      if (sum > 7 && activeBets.over7 > 0) winnings += activeBets.over7 * 2.0;
+      if (isEven && activeBets.even > 0) winnings += Math.floor(activeBets.even * 1.95);
+      if (!isEven && activeBets.odd > 0) winnings += Math.floor(activeBets.odd * 1.95);
+      if (isPair && activeBets.pair > 0) winnings += activeBets.pair * 6.0;
 
       // Add to history
       const newHistoryItem: RollHistoryItem = {
@@ -258,14 +285,14 @@ export const Under7Game: React.FC<Under7GameProps> = ({
         setLastWinAmount(winnings);
         onUpdateBalance(winnings, `৭ আপ ডাউন জয় (ফলাফল: ${sum})`);
         if (sum === 7) {
-          sound.playJackpot();
+          if (soundEnabledRef.current) sound.playJackpot();
           setRoundMessage(`🎉 লাকি ৭ (LUCKY 7)! জিতেছেন ৳${winnings.toLocaleString('en-US')}`);
         } else {
-          sound.playWinChime();
+          if (soundEnabledRef.current) sound.playWinChime();
           setRoundMessage(`🎉 শুভ জয় [${sum}]! জিতেছেন ৳${winnings.toLocaleString('en-US')}`);
         }
       } else {
-        if (soundEnabled) sound.playCrash();
+        if (soundEnabledRef.current) sound.playCrash();
         const outcomeBn = sum < 7 ? '৭ এর নিচে (ডাউন)' : sum === 7 ? 'লাকি ৭' : '৭ এর উপরে (আপ)';
         setRoundMessage(`ফলাফল [${sum}] (${outcomeBn}) - আপনার কোনো বেট মেলেনি!`);
       }

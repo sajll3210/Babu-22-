@@ -280,10 +280,20 @@ export const ChargeBuffaloGame: React.FC<ChargeBuffaloGameProps> = ({
 
   const autoPlayRef = useRef<boolean>(false);
   autoPlayRef.current = isAutoplaying;
+  const spinTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (spinTimerRef.current !== null) clearTimeout(spinTimerRef.current);
+      if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   function showToast(msg: string) {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3500);
+    if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 3500);
   }
 
   // Pre-generate balanced initial 6x4 grid
@@ -336,6 +346,11 @@ export const ChargeBuffaloGame: React.FC<ChargeBuffaloGameProps> = ({
 
     // Balance check on regular spins
     if (!isFreeSpin) {
+      if (!Number.isFinite(betAmount) || betAmount < 20) {
+        showToast('সর্বনিম্ন বাজি ৳২০ দিন।');
+        setIsAutoplaying(false);
+        return;
+      }
       if (balance < betAmount) {
         showToast('অপর্যাপ্ত ব্যালেন্স! দয়া করে ডিপোজিট করুন।');
         if (soundEnabled) sound.playCrash();
@@ -369,7 +384,8 @@ export const ChargeBuffaloGame: React.FC<ChargeBuffaloGameProps> = ({
     const spinDuration = turboMode ? 450 : 850;
 
     // Generate outcome grid
-    setTimeout(() => {
+    if (spinTimerRef.current !== null) clearTimeout(spinTimerRef.current);
+    spinTimerRef.current = window.setTimeout(() => {
       let scatterCount = 0;
       let totalWildMultiplierInSpin = 1;
 
@@ -776,7 +792,10 @@ export const ChargeBuffaloGame: React.FC<ChargeBuffaloGameProps> = ({
                   type="number"
                   disabled={isSpinning || isAutoplaying || freeSpinsRemaining > 0}
                   value={betAmount}
-                  onChange={e => setBetAmount(Math.max(20, Number(e.target.value)))}
+                  onChange={e => {
+                    const parsed = Number(e.target.value);
+                    setBetAmount(Number.isFinite(parsed) ? Math.max(20, Math.min(10000, parsed)) : 20);
+                  }}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2 pl-7 pr-3 font-mono font-bold text-white text-sm focus:border-amber-500 focus:outline-none"
                 />
               </div>

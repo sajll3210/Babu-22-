@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { ArrowLeft, Volume2, VolumeX, ShieldCheck, Sparkles, Flame, Disc, Layers } from 'lucide-react';
 import { GameItem } from '../types';
 import { sound } from '../utils/audio';
@@ -34,27 +34,34 @@ export const LiveInteractiveTable: React.FC<LiveInteractiveTableProps> = ({
   onClose,
   onOpenDeposit,
 }) => {
+  const [lobbyMode, setLobbyMode] = useState<'wheel' | 'baccarat' | 'sicbo' | null>(null);
+
   // Determine game mode: 'wheel' for Game Shows, 'sicbo' for Sic Bo/Dice, 'baccarat' for Cards, 'lobby' for lobbies
-  const isGameShow =
+  const baseIsGameShow =
     game.playableType === 'game_show' ||
     game.id.includes('time') ||
     game.id.includes('wheel') ||
     game.id.includes('monopoly') ||
     game.id.includes('candy');
-  const isSicBo =
+  const baseIsSicBo =
     game.playableType === 'sicbo' ||
     game.id.includes('sic') ||
     game.id.includes('bac-bo') ||
     game.id.includes('tan');
-  const isBaccarat =
-    !isGameShow &&
-    !isSicBo &&
+  const baseIsBaccarat =
+    !baseIsGameShow &&
+    !baseIsSicBo &&
     (game.playableType === 'baccarat' ||
       game.id.includes('baccarat') ||
       game.id.includes('dragon') ||
       game.id.includes('bahar') ||
       game.id.includes('studio'));
-  const isLobby = !isGameShow && !isSicBo && !isBaccarat;
+  const isBaseLobby = !baseIsGameShow && !baseIsSicBo && !baseIsBaccarat;
+
+  const isGameShow = lobbyMode === 'wheel' || (!lobbyMode && baseIsGameShow);
+  const isSicBo = lobbyMode === 'sicbo' || (!lobbyMode && baseIsSicBo);
+  const isBaccarat = lobbyMode === 'baccarat' || (!lobbyMode && baseIsBaccarat);
+  const isLobby = isBaseLobby && lobbyMode === null;
 
   // Betting states
   const [betAmount, setBetAmount] = useState<number>(50);
@@ -83,6 +90,16 @@ export const LiveInteractiveTable: React.FC<LiveInteractiveTableProps> = ({
     { user: 'VIP_রাজা', text: 'সবাইকে শুভকামনা!', time: '২ মিনিট আগে' },
   ]);
 
+  const roundTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (roundTimerRef.current !== null) {
+        window.clearTimeout(roundTimerRef.current);
+      }
+    };
+  }, []);
+
   // Wheel Spin Execution
   const handleSpinWheel = () => {
     if (isPlaying) return;
@@ -101,12 +118,17 @@ export const LiveInteractiveTable: React.FC<LiveInteractiveTableProps> = ({
     const winningSeg = WHEEL_SEGMENTS[winIndex];
     const segmentDegrees = 360 / WHEEL_SEGMENTS.length;
 
-    // Extra full turns (5 to 8 rotations) + target segment offset
+    // Extra full turns (5 to 7 rotations) + normalized offset to center winIndex under top pointer
     const randomRotations = (5 + Math.floor(Math.random() * 3)) * 360;
-    const targetDeg = wheelRotation + randomRotations + (360 - winIndex * segmentDegrees);
+    const currentMod = ((wheelRotation % 360) + 360) % 360;
+    const desiredMod = ((360 - (winIndex + 0.5) * segmentDegrees) + 360) % 360;
+    const deltaMod = (desiredMod - currentMod + 360) % 360;
+    const targetDeg = wheelRotation + randomRotations + deltaMod;
     setWheelRotation(targetDeg);
 
-    setTimeout(() => {
+    if (roundTimerRef.current !== null) window.clearTimeout(roundTimerRef.current);
+    roundTimerRef.current = window.setTimeout(() => {
+      roundTimerRef.current = null;
       setIsPlaying(false);
       const isWinner =
         (selectedWheelBet === '1x' && winningSeg.mult === 1) ||
@@ -140,7 +162,9 @@ export const LiveInteractiveTable: React.FC<LiveInteractiveTableProps> = ({
     setRoundResult(null);
     if (soundEnabled) sound.playClick();
 
-    setTimeout(() => {
+    if (roundTimerRef.current !== null) window.clearTimeout(roundTimerRef.current);
+    roundTimerRef.current = window.setTimeout(() => {
+      roundTimerRef.current = null;
       const p1 = Math.floor(Math.random() * 9) + 1;
       const p2 = Math.floor(Math.random() * 9) + 1;
       const b1 = Math.floor(Math.random() * 9) + 1;
@@ -189,7 +213,9 @@ export const LiveInteractiveTable: React.FC<LiveInteractiveTableProps> = ({
     const lightningMult = isLightning ? [2, 5, 10, 50, 100][Math.floor(Math.random() * 5)] : 1;
     setLightningMultiplier(lightningMult);
 
-    setTimeout(() => {
+    if (roundTimerRef.current !== null) window.clearTimeout(roundTimerRef.current);
+    roundTimerRef.current = window.setTimeout(() => {
+      roundTimerRef.current = null;
       const d1 = Math.floor(Math.random() * 6) + 1;
       const d2 = Math.floor(Math.random() * 6) + 1;
       const d3 = Math.floor(Math.random() * 6) + 1;
@@ -251,10 +277,7 @@ export const LiveInteractiveTable: React.FC<LiveInteractiveTableProps> = ({
             </div>
           </div>
           <button
-            onClick={() => {
-              setSoundEnabled(!soundEnabled);
-              sound.enabled = !soundEnabled;
-            }}
+            onClick={() => setSoundEnabled((prev) => !prev)}
             className="p-2 text-gray-400 hover:text-white bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors border border-gray-700"
             title="সাউন্ড"
           >
@@ -287,11 +310,28 @@ export const LiveInteractiveTable: React.FC<LiveInteractiveTableProps> = ({
               </div>
             </div>
           </div>
-          <div className="text-right">
-            <div className="text-[10px] text-gray-400">সর্বোচ্চ মাল্টিপ্লায়ার</div>
-            <div className="font-mono font-black text-xs sm:text-sm text-amber-400 flex items-center justify-end gap-1">
-              <Flame className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
-              <span>{game.maxMultiplier}</span>
+          <div className="text-right flex items-center gap-2">
+            {isBaseLobby && lobbyMode !== null && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isPlaying) {
+                    setLobbyMode(null);
+                    setRoundResult(null);
+                  }
+                }}
+                disabled={isPlaying}
+                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 text-[11px] font-bold transition-colors disabled:opacity-50"
+              >
+                লবি সুইচ
+              </button>
+            )}
+            <div>
+              <div className="text-[10px] text-gray-400">সর্বোচ্চ মাল্টিপ্লায়ার</div>
+              <div className="font-mono font-black text-xs sm:text-sm text-amber-400 flex items-center justify-end gap-1">
+                <Flame className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
+                <span>{game.maxMultiplier}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -643,30 +683,40 @@ export const LiveInteractiveTable: React.FC<LiveInteractiveTableProps> = ({
             {/* Quick Switcher within Lobby */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-3">
               {[
-                { title: 'স্পিড ব্যাকারাত ১', status: 'সক্রিয় (ডিলার এলেনা)', min: '৫০' },
-                { title: 'ভিআইপি রুলেট ২', status: 'সক্রিয় (ডিলার সোফি)', min: '১০০' },
-                { title: 'লাইটনিং ডাইস ৩', status: 'সক্রিয় (ডিলার মার্কো)', min: '২০' },
-                { title: 'ড্রাগন টাইগার ৪', status: 'সক্রিয় (ডিলার চেন)', min: '৫০' },
+                { title: 'স্পিড ব্যাকারাত ১', status: 'সক্রিয় (ডিলার এলেনা)', min: '৫০', mode: 'baccarat' as const },
+                { title: 'ভিআইপি ড্রিম হুইল ২', status: 'সক্রিয় (ডিলার সোফি)', min: '১০০', mode: 'wheel' as const },
+                { title: 'লাইটনিং ডাইস ৩', status: 'সক্রিয় (ডিলার মার্কো)', min: '২০', mode: 'sicbo' as const },
+                { title: 'ড্রাগন টাইগার ৪', status: 'সক্রিয় (ডিলার চেন)', min: '৫০', mode: 'baccarat' as const },
               ].map((table, idx) => (
-                <div
+                <button
+                  type="button"
                   key={idx}
-                  className="bg-slate-900 border border-gray-800 p-3 rounded-xl flex flex-col justify-between hover:border-amber-500/50 cursor-pointer"
+                  onClick={() => {
+                    if (soundEnabled) sound.playClick();
+                    setRoundResult(null);
+                    setLobbyMode(table.mode);
+                  }}
+                  className="bg-slate-900 border border-gray-800 p-3 rounded-xl flex flex-col justify-between text-left hover:border-amber-500/50 transition-colors cursor-pointer"
                 >
                   <div>
                     <div className="text-xs font-bold text-gray-200">{table.title}</div>
                     <div className="text-[10px] text-emerald-400 mt-0.5">{table.status}</div>
                   </div>
                   <div className="text-[10px] text-gray-400 mt-2 font-mono">মিনিমাম ৳ {table.min}</div>
-                </div>
+                </button>
               ))}
             </div>
 
             {/* Fast play button */}
             <div className="text-center mt-3">
               <button
-                onClick={handleDealBaccarat}
-                disabled={isPlaying}
-                className="px-8 py-3 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-bold text-sm rounded-xl shadow-lg shadow-amber-500/30"
+                type="button"
+                onClick={() => {
+                  if (soundEnabled) sound.playClick();
+                  setRoundResult(null);
+                  setLobbyMode('baccarat');
+                }}
+                className="px-8 py-3 bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-bold text-sm rounded-xl shadow-lg shadow-amber-500/30 transition-all cursor-pointer"
               >
                 লবি টেবিলে যুক্ত হোন
               </button>

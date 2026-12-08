@@ -47,7 +47,7 @@ export const MinesGame: React.FC<MinesGameProps> = ({
   const currentCashoutAmount = Math.floor(betAmount * currentMultiplier);
 
   const startGame = () => {
-    if (balance < betAmount) {
+    if (!Number.isFinite(betAmount) || betAmount < 10 || balance < betAmount) {
       if (onOpenDeposit) {
         onOpenDeposit();
       }
@@ -99,15 +99,17 @@ export const MinesGame: React.FC<MinesGameProps> = ({
       // Check if won all non-mine tiles
       if (updatedDiamonds === 25 - minesCount) {
         // Complete clear!
-        handleCashout();
+        handleCashout(updatedDiamonds);
       }
     }
   };
 
-  const handleCashout = () => {
-    if (!isPlaying || diamondsFound === 0) return;
-    const won = Math.floor(betAmount * currentMultiplier);
-    onUpdateBalance(won, `মাইনস ক্যাশআউট (${currentMultiplier}x)`);
+  const handleCashout = (overrideDiamonds?: number) => {
+    const finalDiamonds = overrideDiamonds ?? diamondsFound;
+    if (!isPlaying || finalDiamonds === 0) return;
+    const finalMult = getMultiplier(minesCount, finalDiamonds);
+    const won = Math.floor(betAmount * finalMult);
+    onUpdateBalance(won, `মাইনস ক্যাশআউট (${finalMult}x)`);
     if (soundEnabled) sound.playWinChime();
     setIsPlaying(false);
     // Reveal rest of grid
@@ -148,10 +150,7 @@ export const MinesGame: React.FC<MinesGameProps> = ({
             </button>
           )}
           <button
-            onClick={() => {
-              setSoundEnabled(!soundEnabled);
-              sound.enabled = !soundEnabled;
-            }}
+            onClick={() => setSoundEnabled(!soundEnabled)}
             className="p-1.5 text-gray-400 hover:text-white bg-gray-800 rounded transition-colors"
           >
             {soundEnabled ? (
@@ -262,7 +261,7 @@ export const MinesGame: React.FC<MinesGameProps> = ({
           {/* Action Button */}
           {isPlaying ? (
             <button
-              onClick={handleCashout}
+              onClick={() => handleCashout()}
               disabled={diamondsFound === 0}
               className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black text-sm shadow-lg shadow-emerald-900/40 active:scale-95 transition-all flex flex-col items-center justify-center disabled:opacity-50"
             >

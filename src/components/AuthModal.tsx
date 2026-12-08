@@ -15,6 +15,7 @@ import {
   KeyRound,
   LogIn,
   Zap,
+  UserPlus,
 } from 'lucide-react';
 import { sound } from '../utils/audio';
 
@@ -26,7 +27,6 @@ interface AuthModalProps {
   initialTab?: AuthTab;
   onLoginSuccess: (username: string) => void;
   onRegisterSuccess: (username: string, bonusClaimed?: string) => void;
-  onSignInWithGoogle?: () => Promise<void>;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
@@ -35,17 +35,36 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   initialTab = 'login',
   onLoginSuccess,
   onRegisterSuccess,
-  onSignInWithGoogle,
 }) => {
   const [activeTab, setActiveTab] = useState<AuthTab>(initialTab);
 
-  // Sync initial tab when opened
+  const resetTimerRef = React.useRef<number | null>(null);
+
+  // Sync initial tab when opened and clean up timers when closed
   React.useEffect(() => {
     setActiveTab(initialTab);
+    if (!isOpen && resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
   }, [initialTab, isOpen]);
 
+  React.useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
   // Login form state
-  const [loginIdentifier, setLoginIdentifier] = useState('');
+  const [loginIdentifier, setLoginIdentifier] = useState(() => {
+    try {
+      return localStorage.getItem('babu22_remembered_user_v1') || '';
+    } catch {
+      return '';
+    }
+  });
   const [loginPassword, setLoginPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -58,7 +77,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [selectedBonus, setSelectedBonus] = useState<'slots' | 'live' | 'sports'>('slots');
-  const [referralCode, setReferralCode] = useState('BABU22VIP');
+  const [referralCode, setReferralCode] = useState('');
   const [agreedTerms, setAgreedTerms] = useState(true);
   const [regError, setRegError] = useState<string | null>(null);
 
@@ -87,6 +106,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
 
     // Success login
+    try {
+      if (rememberMe) {
+        localStorage.setItem('babu22_remembered_user_v1', id);
+      } else {
+        localStorage.removeItem('babu22_remembered_user_v1');
+      }
+    } catch {
+      // Ignore storage errors
+    }
     sound.playWinChime();
     onLoginSuccess(id);
     onClose();
@@ -95,7 +123,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleInstantDemoLogin = () => {
     sound.playClick();
     sound.playWinChime();
-    onLoginSuccess('খেলোয়াড়_২২');
+    onLoginSuccess('Babu22_VIP');
     onClose();
   };
 
@@ -135,6 +163,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         ? '৫০% লাইভ ক্যাসিনো বোনাস'
         : '১০০% স্পোর্টস বোনাস';
 
+    if (referralCode.trim()) {
+      try {
+        localStorage.setItem('babu22_referred_by_v1', referralCode.trim().toUpperCase().slice(0, 32));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
     sound.playWinChime();
     onRegisterSuccess(user, bonusLabel);
     onClose();
@@ -164,7 +200,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
     sound.playWinChime();
     setForgotMsg('পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে! এখন লগইন করুন।');
-    setTimeout(() => {
+    if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+    resetTimerRef.current = window.setTimeout(() => {
+      resetTimerRef.current = null;
       setActiveTab('login');
       setForgotOtpSent(false);
       setForgotMsg(null);
@@ -172,7 +210,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div
+      className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          sound.playClick();
+          onClose();
+        }
+      }}
+    >
       <div className="bg-[#0b101b] border border-amber-500/30 rounded-3xl max-w-md w-full p-5 sm:p-6 text-white shadow-2xl relative my-auto animate-fade-in max-h-[95vh] flex flex-col">
         {/* Close Button */}
         <button
@@ -199,33 +245,36 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {/* Tab Switcher */}
-        <div className="grid grid-cols-2 bg-slate-900 p-1 rounded-2xl border border-gray-800 mb-4">
+        <div className="grid grid-cols-2 gap-1.5 bg-[#070b14] p-1.5 rounded-2xl border border-amber-500/20 shadow-inner mb-4">
           <button
+            type="button"
+            data-keep-dark={activeTab === 'login' ? 'true' : undefined}
             onClick={() => {
               sound.playClick();
               setActiveTab('login');
             }}
-            className={`py-2 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+            className={`py-2.5 px-3 text-xs sm:text-sm font-bold rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'login'
-                ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 shadow-md shadow-amber-500/20'
-                : 'text-gray-400 hover:text-white'
+                ? 'bg-gradient-to-b from-[#1e2942] to-[#12192b] text-amber-200 border border-amber-400/60 shadow-[inset_0_1px_0_rgba(251,191,36,0.35),0_4px_12px_rgba(0,0,0,0.45)]'
+                : 'text-gray-400 hover:text-gray-200 border border-transparent'
             }`}
           >
-            <LogIn className="w-3.5 h-3.5" />
+            <LogIn className={`w-3.5 h-3.5 ${activeTab === 'login' ? 'text-amber-300' : ''}`} />
             <span>লগইন (Login)</span>
           </button>
           <button
+            type="button"
             onClick={() => {
               sound.playClick();
               setActiveTab('register');
             }}
-            className={`py-2 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+            className={`py-2.5 px-3 text-xs sm:text-sm font-black rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'register'
-                ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 shadow-md shadow-amber-500/20'
-                : 'text-gray-400 hover:text-white'
+                ? 'auth-btn-sheen bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 text-slate-950 border border-yellow-200/70 shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_4px_14px_rgba(245,158,11,0.35)]'
+                : 'text-gray-400 hover:text-gray-200 border border-transparent'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <UserPlus className="w-3.5 h-3.5" />
             <span>রেজিস্ট্রেশন (Sign Up)</span>
           </button>
         </div>
@@ -304,35 +353,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {/* Submit Login Button */}
             <button
               type="submit"
-              className="w-full py-2.5 px-4 bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black text-sm rounded-xl shadow-lg shadow-amber-500/25 active:scale-98 transition-all flex items-center justify-center gap-2"
+              className="auth-btn-sheen group w-full py-3 px-4 bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 hover:from-amber-400 hover:via-yellow-200 hover:to-amber-300 text-slate-950 font-black text-sm rounded-xl border border-yellow-200/70 shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_8px_22px_rgba(245,158,11,0.35)] hover:shadow-[inset_0_1px_1px_rgba(255,255,255,0.9),0_10px_26px_rgba(245,158,11,0.5)] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer"
             >
-              <LogIn className="w-4 h-4 stroke-[2.5]" />
+              <span className="w-6 h-6 rounded-lg bg-slate-950/15 border border-slate-950/20 flex items-center justify-center">
+                <LogIn className="w-3.5 h-3.5 stroke-[2.5] transition-transform duration-200 group-hover:translate-x-0.5" />
+              </span>
               <span>লগইন করুন</span>
+              <ArrowRight className="w-4 h-4 opacity-80 transition-transform duration-200 group-hover:translate-x-1" />
             </button>
-
-            {/* 1-Click Google Sign-In */}
-            {onSignInWithGoogle && (
-              <button
-                type="button"
-                onClick={async () => {
-                  sound.playClick();
-                  await onSignInWithGoogle();
-                  onClose();
-                }}
-                className="w-full py-2.5 px-3 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <LogIn className="w-3.5 h-3.5 text-sky-400" />
-                <span>Google দিয়ে নিরাপদ সাইন ইন করুন</span>
-              </button>
-            )}
 
             {/* 1-Click Instant Demo Login */}
             <button
               type="button"
+              data-keep-dark="true"
               onClick={handleInstantDemoLogin}
-              className="w-full py-2 px-3 bg-slate-800/80 hover:bg-slate-700 text-amber-300 border border-amber-500/30 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+              className="group w-full py-2.5 px-3 bg-gradient-to-b from-[#172033] to-[#0e1524] hover:from-[#1f2b44] hover:to-[#131c30] text-amber-200 hover:text-white border border-amber-400/35 hover:border-amber-300/70 rounded-xl text-xs font-bold shadow-[inset_0_1px_0_rgba(251,191,36,0.2)] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+              <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400 transition-transform duration-200 group-hover:scale-110" />
               <span>১-ক্লিকে ডেমো অ্যাকাউন্ট দিয়ে প্রবেশ করুন</span>
             </button>
 
@@ -409,8 +446,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
                     placeholder="কমপক্ষে ৬ ডিজিট"
-                    className="w-full bg-slate-900 border border-gray-700 focus:border-amber-400 rounded-xl px-3 py-2 pl-9 text-xs text-white placeholder-gray-500 focus:outline-none"
+                    className="w-full bg-slate-900 border border-gray-700 focus:border-amber-400 rounded-xl px-3 py-2 pl-9 pr-8 text-xs text-white placeholder-gray-500 focus:outline-none"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowRegPassword((prev) => !prev)}
+                    aria-label={showRegPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 cursor-pointer"
+                  >
+                    {showRegPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
                 </div>
               </div>
               <div>
@@ -422,8 +467,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={regConfirmPassword}
                     onChange={(e) => setRegConfirmPassword(e.target.value)}
                     placeholder="পুনরায় লিখুন"
-                    className="w-full bg-slate-900 border border-gray-700 focus:border-amber-400 rounded-xl px-3 py-2 pl-9 text-xs text-white placeholder-gray-500 focus:outline-none"
+                    className="w-full bg-slate-900 border border-gray-700 focus:border-amber-400 rounded-xl px-3 py-2 pl-9 pr-8 text-xs text-white placeholder-gray-500 focus:outline-none"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowRegPassword((prev) => !prev)}
+                    aria-label={showRegPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 cursor-pointer"
+                  >
+                    {showRegPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
                 </div>
               </div>
             </div>
@@ -478,12 +531,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             {/* Referral / Promo code */}
             <div>
-              <label className="block text-[11px] text-gray-400 mb-1">রেফারেল / প্রোমো কোড (ঐচ্ছিক)</label>
+              <label className="block text-[11px] text-gray-400 mb-1">রেফার কোড (ঐচ্ছিক)</label>
               <input
                 type="text"
                 value={referralCode}
                 onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                placeholder="PROMO CODE"
+                placeholder="বন্ধুর রেফার কোড লিখুন (যেমন: SAJOL-8K4M)"
                 className="w-full bg-slate-900 border border-gray-800 focus:border-amber-400 rounded-xl px-3 py-1.5 text-xs text-amber-400 font-mono tracking-wider focus:outline-none"
               />
             </div>
@@ -504,10 +557,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {/* Submit Register Button */}
             <button
               type="submit"
-              className="w-full py-2.5 px-4 bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black text-sm rounded-xl shadow-lg shadow-amber-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 mt-2"
+              className="auth-btn-sheen group w-full py-3 px-4 bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 hover:from-amber-400 hover:via-yellow-200 hover:to-amber-300 text-slate-950 font-black text-sm rounded-xl border border-yellow-200/70 shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_8px_22px_rgba(245,158,11,0.35)] hover:shadow-[inset_0_1px_1px_rgba(255,255,255,0.9),0_10px_26px_rgba(245,158,11,0.5)] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 mt-2 cursor-pointer"
             >
-              <Sparkles className="w-4 h-4 fill-slate-950" />
+              <span className="w-6 h-6 rounded-lg bg-slate-950/15 border border-slate-950/20 flex items-center justify-center">
+                <UserPlus className="w-3.5 h-3.5 stroke-[2.5] transition-transform duration-200 group-hover:scale-110" />
+              </span>
               <span>রেজিস্ট্রেশন সম্পন্ন করুন</span>
+              <ArrowRight className="w-4 h-4 opacity-80 transition-transform duration-200 group-hover:translate-x-1" />
             </button>
 
             {/* Switch to Login */}

@@ -648,7 +648,7 @@ export const GatesOfHadesGame: React.FC<GatesOfHadesGameProps> = ({
   };
 
   return (
-    <div className="relative min-h-[92vh] bg-[#0c0507] text-white flex flex-col font-sans select-none overflow-hidden pb-12">
+    <div className="relative min-h-screen bg-[#0c0507] text-white flex flex-col font-sans select-none overflow-y-auto overflow-x-clip pb-12">
       {/* Hellfire & Underworld Atmosphere Background */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         {/* Burning Nether Gradients */}

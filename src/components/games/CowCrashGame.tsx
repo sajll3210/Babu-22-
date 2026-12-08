@@ -64,9 +64,23 @@ export const CowCrashGame: React.FC<CowCrashGameProps> = ({
     { name: 'তানভীর_বস', bet: 1000, mult: 0, cashed: false },
   ]);
 
+  const restartTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (restartTimerRef.current !== null) clearTimeout(restartTimerRef.current);
+      if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3000);
+    if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMsg(null);
+      toastTimerRef.current = null;
+    }, 3000);
   };
 
   // Generate fair crash point
@@ -225,7 +239,9 @@ export const CowCrashGame: React.FC<CowCrashGameProps> = ({
           setBet2(prev => ({ ...prev, hasBet: false, hasCashedOut: false }));
 
           // Next round countdown
-          setTimeout(() => {
+          if (restartTimerRef.current !== null) clearTimeout(restartTimerRef.current);
+          restartTimerRef.current = window.setTimeout(() => {
+            restartTimerRef.current = null;
             setGameState('WAITING');
             setCountdown(5);
           }, 3000);
@@ -240,7 +256,7 @@ export const CowCrashGame: React.FC<CowCrashGameProps> = ({
 
   const handlePlaceBet = (panel: 1 | 2) => {
     const target = panel === 1 ? bet1 : bet2;
-    if (balance < target.amount) {
+    if (!Number.isFinite(target.amount) || target.amount < 10 || balance < target.amount) {
       showToast('অপর্যাপ্ত ব্যালেন্স!');
       if (soundEnabled) sound.playCrash();
       return;
@@ -409,7 +425,10 @@ export const CowCrashGame: React.FC<CowCrashGameProps> = ({
                   type="number"
                   disabled={bet1.hasBet && gameState === 'FLYING'}
                   value={bet1.amount}
-                  onChange={e => setBet1(prev => ({ ...prev, amount: Math.max(10, Number(e.target.value)) }))}
+                  onChange={e => {
+                    const v = Number(e.target.value);
+                    setBet1(prev => ({ ...prev, amount: Number.isFinite(v) ? Math.max(10, v) : 10 }));
+                  }}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 font-mono font-bold text-white text-sm focus:border-emerald-500 focus:outline-none"
                 />
               </div>
@@ -419,7 +438,10 @@ export const CowCrashGame: React.FC<CowCrashGameProps> = ({
                   type="number"
                   step="0.1"
                   value={bet1.autoCashout}
-                  onChange={e => setBet1(prev => ({ ...prev, autoCashout: Number(e.target.value) }))}
+                  onChange={e => {
+                    const v = Number(e.target.value);
+                    setBet1(prev => ({ ...prev, autoCashout: Number.isFinite(v) ? Math.max(1.1, v) : 1.1 }));
+                  }}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 font-mono font-bold text-emerald-400 text-sm focus:border-emerald-500 focus:outline-none"
                 />
               </div>
@@ -459,7 +481,10 @@ export const CowCrashGame: React.FC<CowCrashGameProps> = ({
                   type="number"
                   disabled={bet2.hasBet && gameState === 'FLYING'}
                   value={bet2.amount}
-                  onChange={e => setBet2(prev => ({ ...prev, amount: Math.max(10, Number(e.target.value)) }))}
+                  onChange={e => {
+                    const v = Number(e.target.value);
+                    setBet2(prev => ({ ...prev, amount: Number.isFinite(v) ? Math.max(10, v) : 10 }));
+                  }}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 font-mono font-bold text-white text-sm focus:border-emerald-500 focus:outline-none"
                 />
               </div>
@@ -469,7 +494,10 @@ export const CowCrashGame: React.FC<CowCrashGameProps> = ({
                   type="number"
                   step="0.1"
                   value={bet2.autoCashout}
-                  onChange={e => setBet2(prev => ({ ...prev, autoCashout: Number(e.target.value) }))}
+                  onChange={e => {
+                    const v = Number(e.target.value);
+                    setBet2(prev => ({ ...prev, autoCashout: Number.isFinite(v) ? Math.max(1.1, v) : 1.1 }));
+                  }}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 font-mono font-bold text-emerald-400 text-sm focus:border-emerald-500 focus:outline-none"
                 />
               </div>

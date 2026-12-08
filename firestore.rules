@@ -12,12 +12,19 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
     function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return isVerifiedUser() && (
+        request.auth.token.admin == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
     }
 
     function isValidId(id) {
@@ -25,61 +32,74 @@ service cloud.firestore {
     }
 
     // Users Collection: Wallet balances & profiles
-    // Direct client writes to balance or role are strictly forbidden.
+    // Client writes are strictly forbidden so users can never alter wallet balance or role.
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
-      // Only server Admin SDK / Cloud Functions or verified admins can update balance/profile
-      allow create: if isOwner(userId) && (!('balance' in request.resource.data) || request.resource.data.balance == 0);
-      allow update: if isAdmin();
-      allow delete: if false;
+      allow create, update, delete: if false;
     }
 
-    // Deposit Requests Collection
+    // Manual Deposit Requests Collection
+    // Client writes are strictly forbidden; approvals/rejections run exclusively server-side
+    // via email token verification inside atomic transactions.
+    match /depositRequests/{requestId} {
+      allow get: if isValidId(requestId) && (isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Hashed Single-Use Approval Tokens: strictly server-only (never readable or writable by clients)
+    match /depositApprovalTokens/{tokenHash} {
+      allow read, write: if false;
+    }
+
+    // Wallet Transactions Ledger (Immutable, server-written only)
+    match /transactions/{transactionId} {
+      allow get: if isValidId(transactionId) && (isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Legacy Deposit Requests Collection
     match /deposit_requests/{requestId} {
       allow get: if isValidId(requestId) && (isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid));
       allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      // Status changes and balance crediting occur through trusted server functions or verified admins
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid && request.resource.data.status == 'pending';
-      allow update: if isAdmin();
-      allow delete: if false;
+      allow create, update, delete: if false;
     }
 
-    // Withdrawal Requests Collection
+    // Withdrawal Requests Collection (Server-managed)
     match /withdrawal_requests/{requestId} {
       allow get: if isValidId(requestId) && (isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid));
       allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid && request.resource.data.status == 'pending';
-      allow update: if isAdmin();
-      allow delete: if false;
+      allow create, update, delete: if false;
     }
 
-    // Reserved Transaction IDs (single-use constraint enforcement)
+    // Reserved Transaction IDs (single-use constraint enforcement, server-managed)
     match /reserved_trx_ids/{trxId} {
-      allow get: if isSignedIn();
+      allow get: if isValidId(trxId) && isAdmin();
       allow list: if isAdmin();
-      // Created and managed by server / Admin SDK during atomic deposit submission
-      allow write: if isAdmin();
+      allow write: if false;
     }
 
-    // App Settings (bKash/Nagad agent numbers, limits, announcement, maintenance)
+    // App Settings (bKash/Nagad/Rocket account numbers, limits, announcement)
     match /app_settings/{settingId} {
-      allow get: if true;
+      allow get: if isValidId(settingId) && (settingId == 'global' || isAdmin());
       allow list: if isAdmin();
       allow write: if isAdmin();
     }
 
-    // Admin Audit Logs (Tamper-evident log of administrative operations)
+    // Admin Audit Logs (Tamper-evident immutable trail, server-written only)
     match /admin_audit_logs/{logId} {
-      allow get, list: if isAdmin();
-      allow write: if isAdmin();
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
     }
 
     // Admins Registry
     match /admins/{adminUid} {
-      allow get: if isSignedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow get: if isValidId(adminUid) && isSignedIn() && (request.auth.uid == adminUid || isAdmin());
       allow list: if isAdmin();
-      allow write: if false; // Only server-side provisioning scripts and Firebase Admin SDK can modify
+      allow write: if false;
     }
   }
 }

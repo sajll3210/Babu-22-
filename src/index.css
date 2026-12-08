@@ -1,12 +1,53 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
+  html {
+    max-width: 100%;
+    height: auto;
+    min-height: 100%;
+    overflow-x: clip;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     font-family: 'Hind Siliguri', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #0b0f19;
-    color: #f3f4f6;
-    overflow-x: hidden;
+    background-color: #06070c;
+    background-image:
+      radial-gradient(ellipse 80% 42% at 50% 0%, rgba(245, 158, 11, 0.14) 0%, transparent 65%),
+      linear-gradient(180deg, #06070c 0%, #0b0d14 48%, #07060a 100%);
+    background-attachment: fixed;
+    color: #f8fafc;
+    max-width: 100%;
+    min-height: 100%;
+    height: auto;
+    overflow-x: clip;
+    overscroll-behavior-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
     -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  @media (max-width: 768px) {
+    body {
+      background-attachment: scroll;
+    }
+  }
+
+  html.light body {
+    background: linear-gradient(145deg, #fffdf8 0%, #f5f7ff 48%, #fff4f7 100%);
+    background-attachment: fixed;
+    color: #0f172a;
+  }
+
+  @media (max-width: 768px) {
+    html.light body {
+      background-attachment: scroll;
+    }
   }
 }
 
@@ -21,23 +62,247 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0f19;
+  background: #06070c;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1f2937;
+  background: #92400e;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #374151;
+  background: #d97706;
 }
 
-/* Hide scrollbar for clean horizontal swipes */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+html.light ::-webkit-scrollbar-track {
+  background: #f8fafc;
 }
+html.light ::-webkit-scrollbar-thumb {
+  background: #f59e0b66;
+}
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #d9770699;
+}
+
+/* Hide scrollbar for clean horizontal touch swipes */
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* =====================================================================
+   LIGHT MODE ADAPTIVE SURFACE & CONTRAST SYSTEM (Modals, Admin & Cards)
+   Preserves dark gaming stages ([data-keep-dark="true"]) and colored CTAs.
+   ===================================================================== */
+html.light :is(
+  .bg-\[\#0b0f19\],
+  .bg-\[\#0B1120\],
+  .bg-\[\#05070d\],
+  .bg-\[\#070a12\],
+  .bg-\[\#070b14\],
+  .bg-\[\#080d1a\],
+  .bg-\[\#090d16\],
+  .bg-\[\#090d16\]\/95,
+  .bg-slate-950,
+  .bg-slate-950\/80,
+  .bg-slate-950\/90,
+  .bg-gray-950
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *) {
+  background-color: #f4f6fb;
+}
+
+html.light :is(
+  .bg-\[\#0f172a\],
+  .bg-\[\#0b101b\],
+  .bg-\[\#0b101f\],
+  .bg-\[\#111827\],
+  .bg-\[\#0f1624\],
+  .bg-\[\#120408\],
+  .bg-slate-900,
+  .bg-slate-900\/95,
+  .bg-slate-900\/90,
+  .bg-slate-900\/80,
+  .bg-slate-900\/70,
+  .bg-slate-900\/60,
+  .bg-slate-900\/50,
+  .bg-slate-900\/40,
+  .bg-gray-900
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *) {
+  background-color: #ffffff;
+}
+
+html.light :is(
+  .bg-slate-800,
+  .bg-slate-800\/90,
+  .bg-slate-800\/80,
+  .bg-slate-800\/70,
+  .bg-slate-800\/60,
+  .bg-slate-800\/50,
+  .bg-gray-800,
+  .bg-gray-800\/80
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *) {
+  background-color: #eef2f7;
+}
+
+html.light :is(
+  .hover\:bg-slate-800:hover,
+  .hover\:bg-slate-700:hover,
+  .hover\:bg-gray-800:hover,
+  .hover\:bg-gray-700:hover
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *) {
+  background-color: #e2e8f0;
+}
+
+/* Light mode borders */
+html.light :is(
+  .border-gray-900,
+  .border-gray-800,
+  .border-gray-800\/90,
+  .border-gray-800\/80,
+  .border-gray-800\/70,
+  .border-gray-700,
+  .border-slate-800,
+  .border-slate-800\/80,
+  .border-slate-700
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *) {
+  border-color: #e2e8f0;
+}
+
+/* Light mode text hierarchy (safely excludes dark-stage overlays & solid color buttons) */
+html.light :is(
+  .text-white,
+  .text-gray-100,
+  .text-slate-100
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *):not(
+  [class*="bg-rose-"]
+):not([class*="bg-red-"]):not([class*="bg-emerald-6"]):not([class*="bg-emerald-5"]):not(
+  [class*="bg-blue-6"]
+):not([class*="bg-indigo-"]):not([class*="bg-purple-"]):not([class*="bg-pink-"]):not(
+  [class*="bg-green-6"]
+):not([class*="bg-amber-6"]):not([class*="from-red-"]):not([class*="from-rose-"]):not(
+  [class*="from-emerald-"]
+):not([class*="from-blue-"]):not([class*="bg-black"]):not(
+  [class*="bg-rose-"] *
+):not([class*="bg-red-"] *):not([class*="bg-emerald-6"] *):not([class*="bg-blue-6"] *):not(
+  [class*="bg-indigo-"] *
+):not([class*="from-red-"] *):not([class*="from-rose-"] *):not([class*="bg-black"] *) {
+  color: #0f172a;
+}
+
+html.light :is(
+  .text-gray-200,
+  .text-gray-300,
+  .text-slate-200,
+  .text-slate-300
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *):not(
+  [class*="bg-rose-"]
+):not([class*="bg-red-"]):not([class*="bg-emerald-6"]):not([class*="bg-blue-6"]):not(
+  [class*="bg-black"]
+):not([class*="bg-rose-"] *):not([class*="bg-red-"] *):not([class*="bg-black"] *) {
+  color: #334155;
+}
+
+html.light :is(
+  .text-gray-400,
+  .text-slate-400
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *):not(
+  [class*="bg-black"] *
+) {
+  color: #475569;
+}
+
+html.light :is(
+  .text-gray-500,
+  .text-slate-500
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *) {
+  color: #64748b;
+}
+
+/* Readable amber / emerald / rose accents on light backgrounds */
+html.light :is(
+  .text-amber-100,
+  .text-amber-200,
+  .text-amber-200\/85,
+  .text-amber-300,
+  .text-amber-300\/90,
+  .text-amber-300\/80,
+  .text-amber-400
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *):not(
+  [class*="bg-black"]
+):not([class*="bg-black"] *):not([class*="from-[#1"]):not([class*="from-[#1"] *) {
+  color: #b45309;
+}
+
+html.light :is(
+  .text-emerald-200,
+  .text-emerald-300,
+  .text-emerald-400
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *):not(
+  [class*="bg-emerald-6"]
+):not([class*="bg-black"] *) {
+  color: #047857;
+}
+
+html.light :is(
+  .text-rose-200,
+  .text-rose-300,
+  .text-rose-400,
+  .text-red-300,
+  .text-red-400
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *):not(
+  [class*="bg-rose-6"]
+):not([class*="bg-red-6"]
+):not([class*="bg-black"] *) {
+  color: #be123c;
+}
+
+/* Light mode emerald balance chip & subtle colored badges */
+html.light :is(
+  .bg-emerald-950,
+  .bg-emerald-950\/40,
+  .bg-emerald-950\/60,
+  .bg-emerald-950\/80,
+  .bg-emerald-500\/20,
+  .bg-emerald-500\/15,
+  .bg-emerald-500\/10
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *) {
+  background-color: #ecfdf5;
+}
+
+html.light :is(
+  .bg-amber-950\/60,
+  .bg-amber-950\/40,
+  .bg-amber-950\/30,
+  .bg-amber-500\/20,
+  .bg-amber-500\/15,
+  .bg-amber-500\/10,
+  .bg-yellow-500\/20
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *) {
+  background-color: #fffbeb;
+}
+
+html.light :is(
+  .bg-rose-950\/80,
+  .bg-rose-950\/60,
+  .bg-rose-950\/40,
+  .bg-red-950\/60,
+  .bg-red-950\/40,
+  .bg-rose-500\/20,
+  .bg-rose-500\/15,
+  .bg-rose-500\/10
+):not([data-keep-dark="true"]):not([data-keep-dark="true"] *) {
+  background-color: #fff1f2;
+}
+
+/* Light mode form inputs inside modals and panels */
+html.light :is(input, select, textarea):not([data-keep-dark="true"]):not([data-keep-dark="true"] *) {
+  color: #0f172a;
 }
 
 /* Keyframe for pulse-glow */
@@ -91,4 +356,381 @@
 }
 .animate-fade-in {
   animation: fade-in 0.25s ease-out forwards;
+}
+
+/* Signature metallic diagonal sheen for Babu22 Auth CTAs */
+@keyframes auth-sheen-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  45%, 100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+.auth-btn-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.auth-btn-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+  animation: auth-sheen-sweep 4.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.auth-btn-sheen:hover::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.58) 50%,
+    transparent 100%
+  );
+}
+
+/* Horizontal running promo marquee for top 0.50-inch jackpot/bonus banner */
+@keyframes horizontal-promo-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes horizontal-promo-scroll-reverse {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-horizontal-promo {
+  display: flex;
+  width: max-content;
+  animation: horizontal-promo-scroll 22s linear infinite;
+  will-change: transform;
+}
+
+.animate-jackpot-row-1 {
+  display: flex;
+  width: max-content;
+  animation: horizontal-promo-scroll 25s linear infinite;
+  will-change: transform;
+}
+
+.animate-jackpot-row-2 {
+  display: flex;
+  width: max-content;
+  animation: horizontal-promo-scroll-reverse 29s linear infinite;
+  will-change: transform;
+}
+
+.hover-pause-promo:hover .animate-horizontal-promo,
+.hover-pause-promo:focus-within .animate-horizontal-promo,
+.hover-pause-promo:hover .animate-horizontal-dynamic-banners,
+.hover-pause-promo:focus-within .animate-horizontal-dynamic-banners,
+.hover-pause-promo:hover .animate-jackpot-row-1,
+.hover-pause-promo:focus-within .animate-jackpot-row-1,
+.hover-pause-promo:hover .animate-jackpot-row-2,
+.hover-pause-promo:focus-within .animate-jackpot-row-2 {
+  animation-play-state: paused;
+}
+
+/* 2-inch horizontal dynamic banner strip & rich image effects */
+.animate-horizontal-dynamic-banners {
+  display: flex;
+  width: max-content;
+  animation: horizontal-promo-scroll 26s linear infinite;
+  will-change: transform;
+}
+
+@keyframes ken-burns-dynamic {
+  0%, 100% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.12) translate3d(-1.5%, -1.5%, 0);
+  }
+}
+
+.animate-ken-burns-dynamic {
+  animation: ken-burns-dynamic 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes radial-ray-spin {
+  0% {
+    transform: rotate(0deg) scale(1.35);
+  }
+  100% {
+    transform: rotate(360deg) scale(1.35);
+  }
+}
+
+.animate-radial-rays {
+  animation: radial-ray-spin 16s linear infinite;
+  will-change: transform;
+}
+
+@keyframes wheel-continuous-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-wheel-spin {
+  animation: wheel-continuous-spin 12s linear infinite;
+  will-change: transform;
+}
+
+@keyframes card-gold-shine {
+  0% {
+    transform: translateX(-160%) skewX(-24deg);
+  }
+  42%, 100% {
+    transform: translateX(260%) skewX(-24deg);
+  }
+}
+
+.dynamic-card-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.dynamic-card-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 250, 210, 0.58) 50%,
+    transparent 100%
+  );
+  transform: translateX(-160%) skewX(-24deg);
+  pointer-events: none;
+  z-index: 15;
+  animation: card-gold-shine 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes gold-pulse-aura {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.4), inset 0 0 10px rgba(251, 191, 36, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(245, 158, 11, 0.78), inset 0 0 16px rgba(251, 191, 36, 0.45);
+  }
+}
+
+.animate-gold-pulse-aura {
+  animation: gold-pulse-aura 2.4s ease-in-out infinite;
+}
+
+/* Dynamic scattering gold coin shower across 2-inch banner cards */
+@keyframes coin-scatter-left {
+  0% {
+    opacity: 0;
+    transform: translate3d(14px, -24px, 0) rotate(0deg) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(-18px, 86px, 0) rotate(200deg) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-38px, 196px, 0) rotate(400deg) scale(0.85);
+  }
+}
+
+@keyframes coin-scatter-right {
+  0% {
+    opacity: 0;
+    transform: translate3d(-14px, -24px, 0) rotate(0deg) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(20px, 90px, 0) rotate(-195deg) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(40px, 196px, 0) rotate(-395deg) scale(0.85);
+  }
+}
+
+@keyframes coin-scatter-fountain {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 155px, 0) rotate(0deg) scale(0.5);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(-14px, 42px, 0) rotate(140deg) scale(1.14);
+  }
+  65% {
+    opacity: 0.95;
+    transform: translate3d(16px, 14px, 0) rotate(280deg) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(26px, 188px, 0) rotate(440deg) scale(0.75);
+  }
+}
+
+@keyframes coin-scatter-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 75px, 0) rotate(0deg) scale(0.45);
+  }
+  25% {
+    opacity: 1;
+    transform: translate3d(-24px, 24px, 0) rotate(120deg) scale(1.15);
+  }
+  70% {
+    opacity: 0.9;
+    transform: translate3d(24px, 125px, 0) rotate(310deg) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-10px, 192px, 0) rotate(480deg) scale(0.7);
+  }
+}
+
+.coin-drop-left {
+  animation: coin-scatter-left 2.5s linear infinite;
+  will-change: transform, opacity;
+}
+
+.coin-drop-right {
+  animation: coin-scatter-right 2.85s linear infinite;
+  will-change: transform, opacity;
+}
+
+.coin-drop-fountain {
+  animation: coin-scatter-fountain 3.1s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.coin-drop-burst {
+  animation: coin-scatter-burst 2.9s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.coin-delay-0 { animation-delay: 0s; }
+.coin-delay-1 { animation-delay: 0.25s; }
+.coin-delay-2 { animation-delay: 0.55s; }
+.coin-delay-3 { animation-delay: 0.85s; }
+.coin-delay-4 { animation-delay: 1.15s; }
+.coin-delay-5 { animation-delay: 1.45s; }
+.coin-delay-6 { animation-delay: 1.75s; }
+.coin-delay-7 { animation-delay: 2.05s; }
+.coin-delay-8 { animation-delay: 2.35s; }
+.coin-delay-9 { animation-delay: 2.65s; }
+
+/* Refreshed Card & Lobby GPU-Composited Transitions */
+@keyframes stagger-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-stagger-in {
+  animation: stagger-fade-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes lobby-panel-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-lobby-enter {
+  animation: lobby-panel-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.game-card-surface {
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.22s ease;
+  will-change: transform;
+}
+
+.game-card-surface:hover {
+  transform: translate3d(0, -3px, 0);
+}
+
+.game-card-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 50%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 248, 214, 0.24) 50%, transparent 100%);
+  transform: translateX(-170%) skewX(-22deg);
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0;
+}
+
+.game-card-surface:hover::before {
+  opacity: 1;
+  animation: card-gold-shine 0.85s cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-btn-sheen::after,
+  .dynamic-card-shine::after,
+  .game-card-surface::before {
+    animation: none;
+    display: none;
+  }
+  .game-card-surface:hover {
+    transform: none;
+  }
+  .animate-stagger-in,
+  .animate-lobby-enter,
+  .animate-horizontal-promo,
+  .animate-horizontal-dynamic-banners,
+  .animate-jackpot-row-1,
+  .animate-jackpot-row-2,
+  .animate-ken-burns-dynamic,
+  .animate-radial-rays,
+  .animate-wheel-spin,
+  .animate-gold-pulse-aura,
+  .coin-drop-left,
+  .coin-drop-right,
+  .coin-drop-fountain,
+  .coin-drop-burst {
+    animation: none;
+  }
 }
